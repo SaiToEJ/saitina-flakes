@@ -47,7 +47,7 @@ in
       # asi que el override de sistema se escribe en cada arranque. Tambien da
       # acceso a la biblioteca de juegos: EAC necesita rutas reales, no el portal.
       install -d -m 0755 /var/lib/flatpak/overrides
-      printf '[Context]\nunset-environment=WAYLAND_DISPLAY\nfilesystems=/home/saito/Games/DATA\n' > /var/lib/flatpak/overrides/com.epicgames.launcher
+      printf '[Context]\nunset-environment=WAYLAND_DISPLAY\nfilesystems=/home/saito/Games/DATA;/home/saito/.local/share/umu/eac_runtime:ro\n' > /var/lib/flatpak/overrides/com.epicgames.launcher
     '';
   };
 

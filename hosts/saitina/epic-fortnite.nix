@@ -9,8 +9,10 @@
 #   - `protonfixes/` es un directorio real con enlaces a cada archivo de
 #     `protonfixes` de GE, incluido umu-database.csv (ya viene en el árbol
 #     de GE-Proton11-1, 92383 bytes, así que no se copia al repo).
-# El servicio que arma compat/runtime/GE-Proton10-34 en el launcher es T2.
-{ lib, pkgs, ... }:
+# El servicio `epic-ge-runtime` (T2) materializa ese árbol en el directorio que
+# usa el launcher; si el directorio existe sin la marca del módulo es estado
+# del usuario y no se toca.
+{ config, lib, pkgs, ... }:
 
 let
   ge = pkgs.proton-ge-bin.steamcompattool;
@@ -33,7 +35,7 @@ let
     # protonfixes evalua os.getcwd() al importarse y falla. Entramos en la
     # carpeta de Proton.
     cd "$stub_dir" || exit 1
-    : "''${PROTON_EAC_RUNTIME:=$HOME/.var/app/com.epicgames.launcher/data/eac_runtime}"
+    : "''${PROTON_EAC_RUNTIME:=$HOME/.local/share/umu/eac_runtime}"
     export PROTON_EAC_RUNTIME
     epic_proton=$stub_dir/proton.epic
     app_name=$(basename "''${STEAM_COMPAT_DATA_PATH:-unknown}")
@@ -86,5 +88,48 @@ in
       protonfixes/ real con enlaces al protonfixes de GE (incluye
       umu-database.csv).
     '';
+  };
+
+  config = {
+    # T2: materializa el runtime en el directorio que consume el launcher de
+    # Epic. El launcher escribe `EasyAntiCheat/Settings.json` dentro del
+    # directorio, así que la raíz debe ser real y escribible; las entradas del
+    # store quedan como enlaces simbólicos (el prefijo no se toca).
+    systemd.services.epic-ge-runtime = {
+      description = "Materialise the declared GE-Proton runtime for the Epic Games Launcher";
+      wantedBy = [ "multi-user.target" ];
+      after = [ "local-fs.target" ];
+      path = [ pkgs.coreutils ];
+      environment.HOME = "/home/${config.loon.username}";
+      serviceConfig = {
+        Type = "oneshot";
+        RemainAfterExit = true;
+        User = config.loon.username;
+        Group = "users";
+      };
+      script = ''
+        set -eu
+        runtime="$HOME/.var/app/com.epicgames.launcher/data/com.epicgames.eglv2/compat/runtime/GE-Proton10-34"
+        marker="$runtime/.nixos-epic-runtime"
+        mkdir -p "$(dirname "$runtime")" "$HOME/.local/share/umu"
+
+        # Sin marca, el directorio lo creó el usuario (o una instalación manual):
+        # no se reemplaza ni se borra.
+        if [ -e "$runtime" ]; then
+          if [ ! -e "$marker" ]; then
+            echo "epic-ge-runtime: $runtime existe sin marca; se deja intacto" >&2
+            exit 0
+          fi
+          if [ "$(cat "$marker")" = "${geRuntime}" ]; then
+            exit 0
+          fi
+          rm -rf "$runtime"
+        fi
+
+        cp -a "${geRuntime}" "$runtime"
+        chmod u+w "$runtime"
+        printf '%s\n' "${geRuntime}" > "$marker"
+      '';
+    };
   };
 }

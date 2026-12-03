@@ -1,5 +1,5 @@
 # Fortnite en Epic Launcher (Flatpak) reproducible en saitina
-Estado: PENDIENTE (T1 hecho; T2, T3, T4 y migración pendientes). No cerrar ni mergear sin completarlas.
+Estado: T1, T2 y T3 hechos y aplicados; falta T4 (prueba de Fortnite por el usuario) para cerrar. No mergear sin T4.
 Objetivo: lo que hoy vive a mano en `~/.var/app/com.epicgames.launcher` y `~/.local/share/umu` queda declarado en NixOS.
 Host: `hosts/saitina` (exclusivo). Verificación final: Fortnite abre y juega tras reinstalar/reiniciar.
 
@@ -25,8 +25,8 @@ S8: Verificación: `nix build` del runtime, `nixos-rebuild dry-build --flake .#s
 
 ## Tasks
 T1 [S2, S3] hosts/saitina/epic-fortnite.nix (nuevo): derivación que compone el runtime (proton.epic = original, proton = router, protonfixes/umu-database.csv). Route: local en saitina. Commit: pendiente.
-T2 [S4, S5] mismo módulo: servicio oneshot (User=saito, HOME=/home/saito) que arma `compat/runtime/GE-Proton10-34` con marca `.nixos-epic-runtime`, y asegura el directorio `~/.local/share/umu` (solo lectura para la sandbox). Route: local en saitina. Commit: pendiente.
-T3 [S4] hosts/saitina/gaming.nix: añadir `filesystems=/home/saito/.local/share/umu/eac_runtime:ro` al override del launcher. Route: local en saitina. Commit: pendiente.
+T2 [S4, S5] hecho: `systemd.services.epic-ge-runtime` (oneshot, User=saito, HOME=/home/saito, after local-fs.target) arma `compat/runtime/GE-Proton10-34` con `cp -a` desde `geRuntime`, escribe `.nixos-epic-runtime` y crea `~/.local/share/umu`. Sin marca no toca el directorio. Verificado: unidad `active (exited)`, runtime con enlaces al store de GE-Proton11-1 y marca apuntando a `/nix/store/2i881gfr4dw55bfyfwldpinkydjih81a-epic-fortnite-ge-runtime`.
+T3 [S4] hecho: `filesystems=/home/saito/Games/DATA;/home/saito/.local/share/umu/eac_runtime:ro` en el override, y el default de `PROTON_EAC_RUNTIME` del router ahora es `$HOME/.local/share/umu/eac_runtime`. Verificado en `/var/lib/flatpak/overrides/com.epicgames.launcher`.
 T4 [S8] verificación: nix build, dry-build de saitina y prueba de lanzamiento (usuario). Route: parent. Commit: pendiente.
 
 ## Log
@@ -35,3 +35,5 @@ L2 (contexto): el usuario confirmó que Fortnite abre y juega con el estado manu
 L3 (hallazgo): nixpkgs trae GE-Proton11-1, no 11-6. Se prueba 11-1 antes de cualquier pin; un pin a 11-6 requiere autorización explícita del usuario.
 L4 (hallazgo): el paquete `proton-ge-bin` directo es un aviso; el árbol real está en `passthru.steamcompattool`.
 L7 (orquestador): el escritor de T2/T3 falló tres veces (dos colgados sin escribir, uno con provider_unavailable). El repo queda con T1 y el aviso; T2/T3 siguen pendientes.
+L8 (T2/T3): implementados y aplicados en saitina. `nix build` del runtime OK, `nixos-rebuild dry-build` OK, switch aplicado (generación `cnjysk9iyq0b0zad9q5n1bgx7jf290gr`). Migración: el runtime manual se renombró a `GE-Proton10-34.manual-ge11-6` (no se borró nada); `GE-Proton10-34.stock` intacto.
+L9 (pendiente T4): el runtime declarado es GE-Proton11-1 (nixpkgs), no 11-6. El usuario debe cerrar y reabrir el launcher y probar Fortnite; si 11-1 falla, se evalúa un pin autorizado a 11-6 o volver al runtime manual renombrado.

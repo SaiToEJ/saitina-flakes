@@ -2,13 +2,13 @@
 
 ## TAREA PENDIENTE (bloqueante): Fortnite reproducible en saitina
 
-Rama `feat/epic-fortnite-reproducible`. Especificación: `docs/saitina-epic-fortnite.md` (estado: PENDIENTE).
+Rama `feat/epic-fortnite-reproducible`. Especificación: `docs/saitina-epic-fortnite.md` (estado: T1–T3 hechos, T4 pendiente).
 
 - Hecho (T1): `hosts/saitina/epic-fortnite.nix` (runtime GE-Proton desde nixpkgs + router sin logging) e import en `hosts/saitina/default.nix`.
-- Pendiente (T2): servicio `epic-ge-runtime` que arma `compat/runtime/GE-Proton10-34` con marca `.nixos-epic-runtime`.
-- Pendiente (T3): `filesystems=/home/saito/.local/share/umu/eac_runtime:ro` en `gaming.nix`, y default `PROTON_EAC_RUNTIME` del router a `~/.local/share/umu/eac_runtime`.
-- Pendiente (T4): `nix-instantiate --parse`, `nix eval` de saitina, switch, y prueba de Fortnite confirmada por el usuario.
-- Pendiente: migrar el estado manual (GE-Proton10-34 real, router, `.stock`) y luego commit, issue, PR y merge.
+- Hecho (T2): servicio `epic-ge-runtime` que arma `compat/runtime/GE-Proton10-34` con marca `.nixos-epic-runtime`; aplicado y verificado en el switch.
+- Hecho (T3): `filesystems=/home/saito/Games/DATA;/home/saito/.local/share/umu/eac_runtime:ro` en `gaming.nix`, y default `PROTON_EAC_RUNTIME` del router a `~/.local/share/umu/eac_runtime`.
+- Pendiente (T4): prueba de Fortnite confirmada por el usuario con GE-Proton11-1 (el manual era 11-6; el runtime manual quedó en `GE-Proton10-34.manual-ge11-6`).
+- Pendiente: commit, issue, PR y merge cuando T4 esté confirmado.
 
 Regla: no abrir otra tarea ni mergear esta rama hasta completar T2 a T4, o hasta que el usuario indique explícitamente abandonarla. Al empezar una sesión, lee `docs/saitina-epic-fortnite.md` y continúa desde la primera tarea pendiente.
 
