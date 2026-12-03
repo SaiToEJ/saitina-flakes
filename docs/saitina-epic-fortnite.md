@@ -1,15 +1,14 @@
 # Fortnite en Epic Launcher (Flatpak) reproducible en saitina
-Estado: T1, T2 y T3 hechos y aplicados; T4 pendiente (el usuario revirtió al runtime manual tras un fallo con exit 127, ya diagnosticado y corregido). No mergear sin T4.
+Estado: T1–T4 completados. El usuario confirmó que Fortnite lanza y funciona con el runtime de Nix corregido (GE-Proton11-1). Pendiente solo la entrega (commit, issue, PR y merge).
 Objetivo: lo que hoy vive a mano en `~/.var/app/com.epicgames.launcher` y `~/.local/share/umu` queda declarado en NixOS.
 Host: `hosts/saitina` (exclusivo). Verificación final: Fortnite abre y juega tras reinstalar/reiniciar.
 
-## Pendiente (continuar en la máquina saitina)
-Rama `feat/epic-fortnite-reproducible`. Los escritores automáticos fallaron tres veces; estos pasos se hacen en local en saitina.
+## Estado de entrega
+Rama `feat/epic-fortnite-reproducible`. T1–T4 completados y verificados; solo falta commit final, issue, PR (`Closes`) y merge a `master`.
 
-1. T2/T3: hechos (ver Tasks). El runtime declarado y el override ya están aplicados; la corrección del exit 127 está en L10.
-2. T4: `nix-instantiate --parse`, `nix eval` del toplevel, `nixos-rebuild switch --flake .#saitina` (con sudo), reiniciar el launcher, y que el usuario pruebe Fortnite. Solo se da por bueno si el usuario confirma que juega.
-3. Estado tras el fallo: `GE-Proton10-34` es de nuevo el runtime manual GE 11-6 (el usuario lo pidió); el runtime de Nix fallido quedó en `GE-Proton10-34.nix-managed`. No borrar ninguna de las dos copias sin confirmación.
-4. Commit, issue, PR (`Closes`), merge a `master` solo cuando T4 esté confirmado.
+- Runtime activo: `GE-Proton10-34` materializado desde `epicFortnite.geRuntime` (GE-Proton11-1), marca `.nixos-epic-runtime`.
+- Copia manual conservada: `GE-Proton10-34.manual-ge11-6`; copia fallida anterior: `GE-Proton10-34.nix-managed`; `GE-Proton10-34.stock` intacto. No borrar sin confirmación.
+- Prefijo de Fortnite: intacto, no se copió entre equipos.
 
 
 ## Specs
@@ -37,4 +36,5 @@ L7 (orquestador): el escritor de T2/T3 falló tres veces (dos colgados sin escri
 L8 (T2/T3): implementados y aplicados en saitina. `nix build` del runtime OK, `nixos-rebuild dry-build` OK, switch aplicado (generación `cnjysk9iyq0b0zad9q5n1bgx7jf290gr`). Migración: el runtime manual se renombró a `GE-Proton10-34.manual-ge11-6` (no se borró nada); `GE-Proton10-34.stock` intacto.
 L9 (pendiente T4): el runtime declarado es GE-Proton11-1 (nixpkgs), no 11-6. El usuario debe cerrar y reabrir el launcher y probar Fortnite; si 11-1 falla, se evalúa un pin autorizado a 11-6 o volver al runtime manual renombrado.
 L10 (fallo T4 y causa raíz): con el runtime de Nix, Fortnite salió con `exit_code=127` a los 5 s (`EpicGamesLauncher_2026-12-03_22-06-19.log`); con el manual 11-6 había jugado 71 min y salido con 0 (`..._20-44-39.log`). El launcher registra el spawn de `.../GE-Proton10-34/proton`, pero dentro del sandbox de Flatpak `/nix/store` **no existe** (Flatpak crea un `/nix` privado y vacío): los enlaces del runtime (`proton.epic`, `protonfixes/`, `files/`) quedaban rotos y el `exec` del router terminaba en 127. Comprobado con `flatpak run --command=sh com.epicgames.launcher -c 'ls /nix/store/...-steamcompattool/proton'` → «No such file or directory». Corrección: `geRuntime` resuelve cada enlace contra `pkgs.proton-ge-bin.src` (una sola ruta del store; `compatibilitytool.vdf` se copia real) y el override expone esa ruta en solo lectura (`epicFortnite.sandboxStorePaths`). Verificado dentro del sandbox: `proton.epic` ejecutable e `import protonfixes` OK. El runtime manual se restauró como `GE-Proton10-34`; el de Nix quedó en `GE-Proton10-34.nix-managed`.
-L11 (decisión de reversión): tras el 127 el usuario pidió revertir; no se tocó el prefijo ni se borró nada. T4 sigue pendiente: cuando el usuario confirme que el runtime manual vuelve a abrir Fortnite, se puede volver a probar el runtime de Nix corregido.
+L11 (decisión de reversión): tras el 127 el usuario pidió revertir; no se tocó el prefijo ni se borró nada. El usuario confirmó después que el runtime manual GE 11-6 volvía a abrir Fortnite sin fallos.
+L12 (T4 confirmado): con el runtime de Nix corregido (GE-Proton11-1) el usuario confirmó «lanza y funciona normal». Evidencia: `EpicGamesLauncher_2026-12-03_22-16-16.log` registra `Proton launch ... GE-Proton10-34`, spawn de `FortniteBootstrapper.exe` y `Game session ended exit_code=0 duration_ms=88101 early_exit=false`. La corrección del sandbox (L10) queda validada en vivo.

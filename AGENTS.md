@@ -1,20 +1,5 @@
 # AGENTS.md — loon-flakes (NixOS multi-host)
 
-## TAREA PENDIENTE (bloqueante): Fortnite reproducible en saitina
-
-Rama `feat/epic-fortnite-reproducible`. Especificación: `docs/saitina-epic-fortnite.md` (estado: T1–T3 hechos, T4 pendiente).
-
-- Hecho (T1): `hosts/saitina/epic-fortnite.nix` (runtime GE-Proton desde nixpkgs + router sin logging) e import en `hosts/saitina/default.nix`.
-- Hecho (T2): servicio `epic-ge-runtime` que arma `compat/runtime/GE-Proton10-34` con marca `.nixos-epic-runtime`; aplicado y verificado en el switch.
-- Hecho (T3): `filesystems=/home/saito/Games/DATA;/home/saito/.local/share/umu/eac_runtime:ro` en `gaming.nix`, y default `PROTON_EAC_RUNTIME` del router a `~/.local/share/umu/eac_runtime`.
-- Corregido (fallo T4): el runtime de Nix daba `exit 127` porque el sandbox de Flatpak no ve `/nix/store` (crea un `/nix` privado y vacío) y los enlaces del runtime quedaban rotos. Ahora `geRuntime` resuelve sus enlaces contra `pkgs.proton-ge-bin.src` y el override expone esa única ruta en solo lectura (`epicFortnite.sandboxStorePaths`).
-- Estado actual: el runtime activo es el manual GE 11-6 (`GE-Proton10-34`, restaurado a petición del usuario); el de Nix fallido quedó en `GE-Proton10-34.nix-managed`. No borrar ninguno sin confirmación.
-- Pendiente (T4): prueba de Fortnite confirmada por el usuario con el runtime de Nix corregido (GE-Proton11-1).
-- Pendiente: commit, issue, PR y merge cuando T4 esté confirmado.
-
-Regla: no abrir otra tarea ni mergear esta rama hasta completar T2 a T4, o hasta que el usuario indique explícitamente abandonarla. Al empezar una sesión, lee `docs/saitina-epic-fortnite.md` y continúa desde la primera tarea pendiente.
-
-
 Guía para agentes/asesores que trabajen sobre la configuración de NixOS de las
 máquinas **loon-laptop** y **nixos-pc**. Léelo completo antes de
 tocar nada: contiene el contexto, los estándares de arquitectura, los flujos
@@ -589,6 +574,15 @@ y `cert` (solo claves), leído de `modules/services/openssh/ssh-auth-mode`.
   los runtimes `GL/GL32.nvidia-<versión>` se instalan con la unidad idempotente
   `flatpak-declared-apps` de `hosts/saitina/gaming.nix`, derivando el nombre del
   runtime de `config.hardware.nvidia.package.version`.
+- **El sandbox de Flatpak no ve `/nix/store`**: crea un `/nix` privado y vacío,
+  así que un runtime materializado con enlaces al store queda roto y Proton muere
+  con `exit 127` al hacer `exec` de `proton.epic` (Fortnite, 2026-12-03). La
+  solución es exponer en el override solo la ruta del store que el runtime
+  referencia (`epicFortnite.sandboxStorePaths` → `pkgs.proton-ge-bin.src`) y
+  resolver los enlaces del runtime contra ella; `compatibilitytool.vdf` se copia
+  real. Verificar dentro del sandbox con
+  `flatpak run --command=sh com.epicgames.launcher -c 'test -x <runtime>/proton.epic'`
+  y `python3 -c 'import protonfixes'`.
 - **Solo queda el kernel CachyOS**: `configurationLimit = 1` deja una única
   generación (la actual, con el kernel firmado) y el instalador borra de la ESP
   los `bzImage`/`initrd` de las anteriores. La entrada `NixOS-boot` de GRUB se
