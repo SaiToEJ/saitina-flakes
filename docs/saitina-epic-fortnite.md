@@ -3,6 +3,16 @@ Estado: PENDIENTE (T1 hecho; T2, T3, T4 y migración pendientes). No cerrar ni m
 Objetivo: lo que hoy vive a mano en `~/.var/app/com.epicgames.launcher` y `~/.local/share/umu` queda declarado en NixOS.
 Host: `hosts/saitina` (exclusivo). Verificación final: Fortnite abre y juega tras reinstalar/reiniciar.
 
+## Pendiente (continuar en la máquina saitina)
+Rama `feat/epic-fortnite-reproducible`. Los escritores automáticos fallaron tres veces; estos pasos se hacen en local en saitina.
+
+1. T2: en `hosts/saitina/epic-fortnite.nix`, servicio `systemd.services.epic-ge-runtime` (oneshot, `User = "saito"`, `HOME = /home/saito`, `after = local-fs.target`, `wantedBy = multi-user.target`). Arma `~/.var/app/com.epicgames.launcher/data/com.epicgames.eglv2/compat/runtime/GE-Proton10-34` con `cp -a` desde `geRuntime`, escribe la marca `.nixos-epic-runtime` con la ruta del store y crea `~/.local/share/umu`. Si el directorio existe sin marca, no lo toca (es estado del usuario).
+2. T3: en `hosts/saitina/gaming.nix`, añadir `filesystems=/home/saito/.local/share/umu/eac_runtime:ro` al override de `flatpak-declared-apps`. En el router de `epic-fortnite.nix`, cambiar el default de `PROTON_EAC_RUNTIME` a `$HOME/.local/share/umu/eac_runtime`.
+3. T4: `nix-instantiate --parse`, `nix eval` del toplevel, `nixos-rebuild switch --flake .#saitina` (con sudo), reiniciar el launcher, y que el usuario pruebe Fortnite. Solo se da por bueno si el usuario confirma que juega.
+4. Migrar el estado manual: `GE-Proton10-34` real (GE 11-6) a `GE-Proton10-34.stock`, `pfx.stock` y el router antiguo. Confirmar antes de borrar nada.
+5. Commit, issue, PR (`Closes`), merge a `master` solo cuando T4 esté confirmado.
+
+
 ## Specs
 S1: "hay que configurar eso para que sea reproducible con nixos revisalo"
 S2: El runtime GE-Proton usado por el launcher sale de nixpkgs (`proton-ge-bin`, passthru `steamcompattool`), sin versión fijada a mano.
@@ -14,9 +24,9 @@ S7: Los enlaces del prefijo copiado apuntaban a `/home/loonbac`; el módulo no l
 S8: Verificación: `nix build` del runtime, `nixos-rebuild dry-build --flake .#saitina`, y lanzamiento real de Fortnite tras el switch (lo confirma el usuario).
 
 ## Tasks
-T1 [S2, S3] hosts/saitina/epic-fortnite.nix (nuevo): derivación que compone el runtime (proton.epic = original, proton = router, protonfixes/umu-database.csv). Route: writer. Commit: pendiente.
-T2 [S4, S5] mismo módulo: servicio oneshot (User=saito, HOME=/home/saito) que arma `compat/runtime/GE-Proton10-34` con marca `.nixos-epic-runtime`, y asegura el directorio `~/.local/share/umu` (solo lectura para la sandbox). Route: writer. Commit: pendiente.
-T3 [S4] hosts/saitina/gaming.nix: añadir `filesystems=/home/saito/.local/share/umu/eac_runtime:ro` al override del launcher. Route: writer. Commit: pendiente.
+T1 [S2, S3] hosts/saitina/epic-fortnite.nix (nuevo): derivación que compone el runtime (proton.epic = original, proton = router, protonfixes/umu-database.csv). Route: local en saitina. Commit: pendiente.
+T2 [S4, S5] mismo módulo: servicio oneshot (User=saito, HOME=/home/saito) que arma `compat/runtime/GE-Proton10-34` con marca `.nixos-epic-runtime`, y asegura el directorio `~/.local/share/umu` (solo lectura para la sandbox). Route: local en saitina. Commit: pendiente.
+T3 [S4] hosts/saitina/gaming.nix: añadir `filesystems=/home/saito/.local/share/umu/eac_runtime:ro` al override del launcher. Route: local en saitina. Commit: pendiente.
 T4 [S8] verificación: nix build, dry-build de saitina y prueba de lanzamiento (usuario). Route: parent. Commit: pendiente.
 
 ## Log
