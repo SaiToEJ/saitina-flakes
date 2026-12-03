@@ -7,7 +7,9 @@ Rama `feat/epic-fortnite-reproducible`. Especificación: `docs/saitina-epic-fort
 - Hecho (T1): `hosts/saitina/epic-fortnite.nix` (runtime GE-Proton desde nixpkgs + router sin logging) e import en `hosts/saitina/default.nix`.
 - Hecho (T2): servicio `epic-ge-runtime` que arma `compat/runtime/GE-Proton10-34` con marca `.nixos-epic-runtime`; aplicado y verificado en el switch.
 - Hecho (T3): `filesystems=/home/saito/Games/DATA;/home/saito/.local/share/umu/eac_runtime:ro` en `gaming.nix`, y default `PROTON_EAC_RUNTIME` del router a `~/.local/share/umu/eac_runtime`.
-- Pendiente (T4): prueba de Fortnite confirmada por el usuario con GE-Proton11-1 (el manual era 11-6; el runtime manual quedó en `GE-Proton10-34.manual-ge11-6`).
+- Corregido (fallo T4): el runtime de Nix daba `exit 127` porque el sandbox de Flatpak no ve `/nix/store` (crea un `/nix` privado y vacío) y los enlaces del runtime quedaban rotos. Ahora `geRuntime` resuelve sus enlaces contra `pkgs.proton-ge-bin.src` y el override expone esa única ruta en solo lectura (`epicFortnite.sandboxStorePaths`).
+- Estado actual: el runtime activo es el manual GE 11-6 (`GE-Proton10-34`, restaurado a petición del usuario); el de Nix fallido quedó en `GE-Proton10-34.nix-managed`. No borrar ninguno sin confirmación.
+- Pendiente (T4): prueba de Fortnite confirmada por el usuario con el runtime de Nix corregido (GE-Proton11-1).
 - Pendiente: commit, issue, PR y merge cuando T4 esté confirmado.
 
 Regla: no abrir otra tarea ni mergear esta rama hasta completar T2 a T4, o hasta que el usuario indique explícitamente abandonarla. Al empezar una sesión, lee `docs/saitina-epic-fortnite.md` y continúa desde la primera tarea pendiente.

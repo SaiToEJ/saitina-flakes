@@ -16,6 +16,10 @@
 
 let
   ge = pkgs.proton-ge-bin.steamcompattool;
+  # `steamcompattool` es un árbol de enlaces a este directorio (el tarball
+  # extraído de GE). El runtime resuelve sus enlaces contra `geSource`, así que
+  # es la única ruta del store que el sandbox de Flatpak necesita ver.
+  geSource = pkgs.proton-ge-bin.src;
 
   # Router del launcher de Epic (adaptado del router manual que vivía en
   # ~/.var/app/com.epicgames.launcher/.../GE-Proton10-34/proton): sin logging
@@ -67,12 +71,19 @@ let
       case "$name" in
         proton|protonfixes) continue ;;
       esac
-      ln -s "$entry" "$out/$name"
+      # `compatibilitytool.vdf` es el único archivo real del árbol de GE; el
+      # resto son enlaces a geSource. Se resuelven para que el runtime no
+      # dependa de la ruta intermedia `steamcompattool`.
+      if [ -L "$entry" ]; then
+        ln -s "$(readlink -f "$entry")" "$out/$name"
+      else
+        cp -a "$entry" "$out/$name"
+      fi
     done
-    ln -s "${ge}/proton" "$out/proton.epic"
+    ln -s "$(readlink -f "${ge}/proton")" "$out/proton.epic"
     install -m755 ${protonRouter} "$out/proton"
     for entry in ${ge}/protonfixes/*; do
-      ln -s "$entry" "$out/protonfixes/$(basename "$entry")"
+      ln -s "$(readlink -f "$entry")" "$out/protonfixes/$(basename "$entry")"
     done
   '';
 in
@@ -87,6 +98,21 @@ in
       proton.epic = proton original de GE, proton = router generado, y
       protonfixes/ real con enlaces al protonfixes de GE (incluye
       umu-database.csv).
+    '';
+  };
+
+  # El sandbox de Flatpak no ve `/nix/store` (crea un `/nix` privado y vacío),
+  # así que los enlaces del runtime quedarían rotos y Proton moriría con
+  # exit 127 al hacer exec de `proton.epic`. El host expone solo el árbol de GE
+  # que el runtime referencia, en solo lectura, desde el override del launcher.
+  options.epicFortnite.sandboxStorePaths = lib.mkOption {
+    type = lib.types.listOf lib.types.str;
+    readOnly = true;
+    default = [ (toString geSource) ];
+    description = ''
+      Rutas del store que el sandbox de Flatpak necesita ver en solo lectura
+      para que el runtime materializado del launcher de Epic resuelva sus
+      enlaces (el tarball de GE, no el store completo).
     '';
   };
 
