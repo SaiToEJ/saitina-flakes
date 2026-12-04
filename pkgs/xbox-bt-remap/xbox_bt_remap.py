@@ -47,10 +47,10 @@ VIRTUAL_NAME = "Xbox Wireless Controller (xpad)"
 # 15=View. Reassigning the codes places every physical button on the index that
 # layout calls by its own name, so pressing A reports A.
 BUTTON_MAP = {
-    0x130: ecodes.BTN_EAST,  # A -> index 1
-    0x131: ecodes.BTN_SOUTH,  # B -> index 0
-    0x132: ecodes.BTN_Y,  # X -> index 4
-    0x133: ecodes.BTN_X,  # Y -> index 3
+    0x130: ecodes.BTN_SOUTH,  # A -> index 0
+    0x131: ecodes.BTN_EAST,  # B -> index 1
+    0x132: ecodes.BTN_X,  # X -> index 3
+    0x133: ecodes.BTN_Y,  # Y -> index 4
     0x134: ecodes.BTN_TL,  # LB -> index 6
     0x135: ecodes.BTN_TR,  # RB -> index 7
     0x136: ecodes.BTN_TRIGGER_HAPPY1,  # View -> index 15
@@ -60,7 +60,7 @@ BUTTON_MAP = {
 }
 
 # Buttons the virtual device advertises but never emits: they hold the indices
-# the layout reserves for pads that carry them (index 2, 5, 8, 9, 10 and 12).
+# the consumers reserve (2, 5, 8, 9, 10 and 12).
 PAD_FRAME = [*range(0x130, 0x13F), ecodes.BTN_TRIGGER_HAPPY1]
 
 # Button codes the driver exposes for this pad. Anything else on the same node
@@ -74,10 +74,10 @@ GAMEPAD_BUTTONS = range(0x130, 0x13A)
 # there. The driver publishes the triggers as ABS_Z (left) and ABS_RZ (right)
 # and the right stick as ABS_GAS/ABS_BRAKE.
 AXIS_MAP = {
-    ecodes.ABS_RZ: ecodes.ABS_Z,  # right trigger -> index 2
-    ecodes.ABS_Z: ecodes.ABS_RX,  # left trigger -> index 3
-    ecodes.ABS_BRAKE: ecodes.ABS_RY,  # right stick Y -> index 4
-    ecodes.ABS_GAS: ecodes.ABS_RZ,  # right stick X -> index 5
+    ecodes.ABS_GAS: ecodes.ABS_Z,  # right stick X -> index 2
+    ecodes.ABS_BRAKE: ecodes.ABS_RX,  # right stick Y -> index 3
+    ecodes.ABS_Z: ecodes.ABS_RY,  # left trigger -> index 4
+    ecodes.ABS_RZ: ecodes.ABS_RZ,  # right trigger -> index 5
 }
 
 # Hats are not axes for SDL, but they must still be published by the device.

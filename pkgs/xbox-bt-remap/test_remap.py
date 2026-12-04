@@ -37,13 +37,13 @@ HID_GENERIC_AXES = [
 
 
 class ButtonLayoutTest(unittest.TestCase):
-    def test_every_physical_button_lands_on_its_own_index(self):
-        # index the consumer calls by name -> (physical button, expected index)
+    def test_every_physical_button_lands_on_its_index(self):
+        # (physical button, expected index in the virtual device)
         expected = {
-            "A": 1,
-            "B": 0,
-            "X": 4,
-            "Y": 3,
+            "A": 0,
+            "B": 1,
+            "X": 3,
+            "Y": 4,
             "LB": 6,
             "RB": 7,
             "Menu": 11,
@@ -54,36 +54,33 @@ class ButtonLayoutTest(unittest.TestCase):
         frame = remap.virtual_key_codes(PHYSICAL.values())
         self.assertEqual(frame, EXPECTED_FRAME)
         for name, index in expected.items():
-            target = remap.target_for(PHYSICAL[name])
-            self.assertEqual(frame.index(target), index, name)
+            self.assertEqual(frame.index(remap.target_for(PHYSICAL[name])), index, name)
 
     def test_buttons_the_pad_lacks_hold_their_index(self):
         frame = remap.virtual_key_codes(PHYSICAL.values())
+        emitted = [remap.target_for(c) for c in PHYSICAL.values()]
         for index in (2, 5, 8, 9, 10, 12):
-            self.assertNotIn(frame[index], [remap.target_for(c) for c in PHYSICAL.values()])
+            self.assertNotIn(frame[index], emitted)
 
     def test_keys_that_are_not_buttons_are_dropped(self):
-        # hid-generic also exposes KEY_BACK (0x9e) on the node. Forwarding it
-        # made it the lowest code, so it took index 0 and shifted every index.
         self.assertIsNone(remap.target_for(0x9E))
 
 
 class AxisMapTest(unittest.TestCase):
-    def test_axes_land_on_the_indexes_the_emulator_captures(self):
-        # Controls dialog: ZL = axis 3, ZR = axis 2, right stick on 5 (X) and 4 (Y).
-        self.assertEqual(remap.axis_target(ecodes.ABS_RZ), ecodes.ABS_Z)  # RT -> 2
-        self.assertEqual(remap.axis_target(ecodes.ABS_Z), ecodes.ABS_RX)  # LT -> 3
-        self.assertEqual(remap.axis_target(ecodes.ABS_GAS), ecodes.ABS_RZ)  # right X -> 5
-        self.assertEqual(remap.axis_target(ecodes.ABS_BRAKE), ecodes.ABS_RY)  # right Y -> 4
+    def test_axes_land_on_the_indexes_of_the_profile(self):
+        self.assertEqual(remap.axis_target(ecodes.ABS_GAS), ecodes.ABS_Z)  # right X -> 2
+        self.assertEqual(remap.axis_target(ecodes.ABS_BRAKE), ecodes.ABS_RX)  # right Y -> 3
+        self.assertEqual(remap.axis_target(ecodes.ABS_Z), ecodes.ABS_RY)  # LT -> 4
+        self.assertEqual(remap.axis_target(ecodes.ABS_RZ), ecodes.ABS_RZ)  # RT -> 5
 
     def test_left_stick_is_untouched(self):
         for code in (ecodes.ABS_X, ecodes.ABS_Y):
             self.assertEqual(remap.axis_target(code), code)
 
     def test_virtual_axes_are_published_in_index_order(self):
-        codes = remap.virtual_axis_codes(HID_GENERIC_AXES)
         self.assertEqual(
-            codes, [ecodes.ABS_X, ecodes.ABS_Y, ecodes.ABS_Z, ecodes.ABS_RX, ecodes.ABS_RY, ecodes.ABS_RZ]
+            remap.virtual_axis_codes(HID_GENERIC_AXES),
+            [ecodes.ABS_X, ecodes.ABS_Y, ecodes.ABS_Z, ecodes.ABS_RX, ecodes.ABS_RY, ecodes.ABS_RZ],
         )
 
 

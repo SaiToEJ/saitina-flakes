@@ -28,6 +28,15 @@
   # pkgs/xbox-bt-remap.
   services.xboxBtRemap.enable = true;
 
+  # Lichii/Eden no guarda el perfil del mando: lo regenera desde la tabla SDL
+  # embebida en su binario cada vez que cierra la configuración, así que los
+  # bindings escritos a mano se pierden. Por eso `qt-config.ini` no se gestiona
+  # como configuración de NixOS (el emulador lo sobrescribe y un `L+` de
+  # tmpfiles pelearía con él): un servicio de usuario reaplica el perfil que el
+  # usuario verificó en la UI cuando el archivo cambia, y se niega a escribir
+  # mientras Lichii o Eden están abiertos. Ver pkgs/lichii-pad-profile.
+  services.lichiiPadProfile.enable = true;
+
   # `hid-microsoft` numera los botones con otra interpretación de posición y la
   # tabla de remapeo está escrita para la numeración de `hid-generic`. Bloquearlo
   # deja un único driver HID enlazado al mando; el servicio reexpone igualmente
