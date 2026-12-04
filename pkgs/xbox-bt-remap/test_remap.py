@@ -69,24 +69,21 @@ class ButtonLayoutTest(unittest.TestCase):
 
 
 class AxisMapTest(unittest.TestCase):
-    def test_right_stick_lands_on_axis_index_2_and_3(self):
-        self.assertEqual(remap.axis_target(ecodes.ABS_GAS), ecodes.ABS_Z)
-        self.assertEqual(remap.axis_target(ecodes.ABS_BRAKE), ecodes.ABS_RX)
+    def test_axes_land_on_the_indexes_the_emulator_captures(self):
+        # Controls dialog: ZL = axis 3, ZR = axis 2, right stick on 5 (X) and 4 (Y).
+        self.assertEqual(remap.axis_target(ecodes.ABS_RZ), ecodes.ABS_Z)  # RT -> 2
+        self.assertEqual(remap.axis_target(ecodes.ABS_Z), ecodes.ABS_RX)  # LT -> 3
+        self.assertEqual(remap.axis_target(ecodes.ABS_GAS), ecodes.ABS_RZ)  # right X -> 5
+        self.assertEqual(remap.axis_target(ecodes.ABS_BRAKE), ecodes.ABS_RY)  # right Y -> 4
 
-    def test_triggers_land_on_axis_index_4_and_5(self):
-        # Right trigger on index 4, left trigger on index 5.
-        self.assertEqual(remap.axis_target(ecodes.ABS_RZ), ecodes.ABS_RY)
-        self.assertEqual(remap.axis_target(ecodes.ABS_Z), ecodes.ABS_RZ)
-
-    def test_sticks_of_the_left_side_are_untouched(self):
+    def test_left_stick_is_untouched(self):
         for code in (ecodes.ABS_X, ecodes.ABS_Y):
             self.assertEqual(remap.axis_target(code), code)
 
     def test_virtual_axes_are_published_in_index_order(self):
         codes = remap.virtual_axis_codes(HID_GENERIC_AXES)
         self.assertEqual(
-            codes,
-            [ecodes.ABS_X, ecodes.ABS_Y, ecodes.ABS_Z, ecodes.ABS_RX, ecodes.ABS_RY, ecodes.ABS_RZ],
+            codes, [ecodes.ABS_X, ecodes.ABS_Y, ecodes.ABS_Z, ecodes.ABS_RX, ecodes.ABS_RY, ecodes.ABS_RZ]
         )
 
 
