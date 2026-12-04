@@ -24,7 +24,7 @@
 
   # `hid-microsoft` reporta los botones del mando por posición física (Y arriba
   # como BTN_NORTH), mientras SDL espera los alias por letra (BTN_Y = BTN_WEST):
-  # X e Y llegan desplazados también en Eglantine. Al impedir que se cargue,
+  # X e Y llegan desplazados también en Lichii. Al impedir que se cargue,
   # xpadneo es el único driver disponible para 045E:02FD y entrega BTN_X/BTN_Y
   # con el esquema que SDL y los emuladores esperan.
   boot.blacklistedKernelModules = [ "hid_microsoft" ];
@@ -61,7 +61,7 @@
   hardware.brightness.backend = "internal";
   hardware.brightness.command = null;
 
-  # Acceso a /dev/hidraw de los Joy-Con para Eglantine (fork de Yuzu/Eden).
+  # Acceso a /dev/hidraw de los Joy-Con para Lichii (fork de Yuzu/Eden).
   #
   # Su "joycon driver" (enable_joycon_driver=true) abre el mando por hidraw en
   # vez de por /dev/input, y hidraw nace 0600 root: sin esta regla el log
@@ -89,7 +89,7 @@
   # necesita el grupo para abrirlos. Sin él solo queda el ACL de uaccess, y
   # logind NO lo aplica de forma fiable cada vez que el Joy-Con se reconecta:
   # pasó tres veces (2026-11-09 22:22, 2026-11-10 09:19 y 09:24) y en todas
-  # hubo que forzarlo con `udevadm trigger`, con Eglantine fallando
+  # hubo que forzarlo con `udevadm trigger`, con Lichii fallando
   # "Yuzu can't gain access to this device" mientras SDL veía js0 sin más.
   #
   # Con el grupo, la apertura no depende del ACL y sobrevive a cualquier

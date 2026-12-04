@@ -216,11 +216,9 @@
         battery-notify = pkgs.callPackage ./pkgs/battery-notify { };
         # Control de brillo con suelo mínimo del 10% remapeado a 0%
         screen-brightness = pkgs.callPackage ./pkgs/screen-brightness { };
-        # Emulador de Switch 2: launcher mutable (el AppImage vive en el home)
-        eglantine = pkgs.callPackage ./pkgs/eglantine { };
         # Editor de vídeo no lineal en Rust: mismo esquema de launcher mutable.
         filmcraft = pkgs.callPackage ./pkgs/filmcraft { };
-        # Fork de Eglantine (Switch y Switch 2), mismo esquema de launcher.
+        # Emulador de Switch y Switch 2: launcher mutable (AppImage en el home).
         lichii = pkgs.callPackage ./pkgs/lichii { };
         gentle-ai = gentleAiLauncher;
         gentle-ai-runtime-update = gentleAiRuntimeUpdater;
