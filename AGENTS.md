@@ -1021,6 +1021,20 @@ y `cert` (solo claves), leído de `modules/services/openssh/ssh-auth-mode`.
   o vuelve a medir los códigos. El nodo virtual se llama
   «Xbox Wireless Controller (xpad)» y el físico queda sin `ID_INPUT_JOYSTICK`
   para que SDL y Steam no lo listen como un mando que no emite nada.
+- **El mando Xbox por Bluetooth: el layout lo dicta la tabla de los consumidores**.
+  `hid-generic` publica los botones en el orden del descriptor (`A=0x130 B=0x131 X=0x132
+  Y=0x133 L=0x134 R=0x135 View=0x136 Menu=0x137 LS=0x138 RS=0x139`) y las palancas
+  como `ABS_X/ABS_Y` (izquierda) y `ABS_GAS/ABS_BRAKE` (derecha), con `ABS_Z`/`ABS_RZ`
+  para los gatillos. Lichii/Eden (y Steam y Proton) traen una entrada de la base de SDL
+  para `045E:02FD` que espera otra cosa, y resuelven por **índice** y por **nombre de eje**:
+  `0=B 1=A 3=Y 4=X 6=LB 7=RB 11=Menu 13=LS 14=RS 15=View`, stick derecho en `ABS_RX/ABS_RY`.
+  `pkgs/xbox-bt-remap` reasigna códigos para colocar cada botón físico en ese índice y
+  publica los índices reservados (2, 5, 8, 9, 10, 12) como capacidades inactivas. No
+  cambiar ese layout sin volver a medir: `nix build .#xbox-bt-remap.tests.focused` fija el
+  orden y `xbox-bt-remap --self-test` lo comprueba contra un mando falso por `uinput`.
+  Lichii guarda sus bindings en `~/.config/lichii/qt-config.ini` con formato
+  `engine:sdl,port:0,pad:0,button:N`; **las entradas con solo `guid:` se ignoran** y el
+  emulador las regenera al arrancar, así que una edición a mano en ese formato se pierde.
 - **Los módulos NVIDIA firmados de CachyOS solo existen por rama**:
   `linux-cachyos-eac-nvidia-open` (Turing+) y `linux-cachyos-eac-nvidia-580xx`
   (Pascal y anteriores). No hay variante genérica; si cambia la GPU hay que

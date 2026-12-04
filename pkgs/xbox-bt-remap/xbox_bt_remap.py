@@ -39,59 +39,52 @@ SOURCE_PRODUCT = 0x02FD
 SOURCE_BUSTYPE = ecodes.BUS_BLUETOOTH
 VIRTUAL_NAME = "Xbox Wireless Controller (xpad)"
 
-# Source code (what the generic driver emits) -> target code (what xpad emits).
+# The pad's own codes are sequential in report-descriptor order (measured on the
+# raw device): A=0x130, B=0x131, X=0x132, Y=0x133, LB=0x134, RB=0x135,
+# View=0x136, Menu=0x137, LS=0x138, RS=0x139. The consumers that matter resolve
+# buttons by index, and the SDL mapping shipped with them (and with Steam and
+# Proton) expects this layout: 0=B 1=A 3=Y 4=X 6=LB 7=RB 11=Menu 13=LS 14=RS
+# 15=View. Reassigning the codes places every physical button on the index that
+# layout calls by its own name, so pressing A reports A.
 BUTTON_MAP = {
-    0x130: ecodes.BTN_SOUTH,  # A, already correct
-    0x131: ecodes.BTN_EAST,  # B, already correct
-    0x132: ecodes.BTN_X,  # X, arrives as BTN_C
-    0x133: ecodes.BTN_Y,  # Y, arrives as BTN_NORTH
-    0x134: ecodes.BTN_TL,  # LB, arrives as BTN_WEST
-    0x135: ecodes.BTN_TR,  # RB, arrives as BTN_Z
-    0x136: ecodes.BTN_SELECT,  # View, arrives as BTN_TL
-    0x137: ecodes.BTN_START,  # Menu, arrives as BTN_TR
-    0x138: ecodes.BTN_THUMBL,  # LS click, arrives as BTN_TL2
-    0x139: ecodes.BTN_THUMBR,  # RS click, arrives as BTN_TR2
-    0x13A: ecodes.BTN_MODE,  # Share, arrives as BTN_SELECT
-    # Descriptor buttons with no standard Xbox equivalent: keep them instead of
-    # dropping them, but under codes that carry no positional meaning.
-    0x13B: ecodes.BTN_TRIGGER_HAPPY1,
-    0x13C: ecodes.BTN_TRIGGER_HAPPY2,
-    0x13D: ecodes.BTN_TRIGGER_HAPPY3,
-    0x13E: ecodes.BTN_TRIGGER_HAPPY4,
+    0x130: ecodes.BTN_EAST,  # A -> index 1
+    0x131: ecodes.BTN_SOUTH,  # B -> index 0
+    0x132: ecodes.BTN_Y,  # X -> index 4
+    0x133: ecodes.BTN_X,  # Y -> index 3
+    0x134: ecodes.BTN_TL,  # LB -> index 6
+    0x135: ecodes.BTN_TR,  # RB -> index 7
+    0x136: ecodes.BTN_TRIGGER_HAPPY1,  # View -> index 15
+    0x137: ecodes.BTN_START,  # Menu -> index 11
+    0x138: ecodes.BTN_THUMBL,  # LS click -> index 13
+    0x139: ecodes.BTN_THUMBR,  # RS click -> index 14
 }
 
-# Source axis -> target axis. `hid-generic` publishes the right stick as
-# ABS_GAS/ABS_BRAKE and never advertises ABS_RX/ABS_RY, so SDL ends up using
-# the trigger axes for the right stick (Eden showed "Right Stick: Axis 2/3").
+# Buttons the virtual device advertises but never emits: they hold the indices
+# the layout reserves for pads that carry them (index 2, 5, 8, 9, 10 and 12).
+PAD_FRAME = [*range(0x130, 0x13F), ecodes.BTN_TRIGGER_HAPPY1]
+
+# Button codes the driver exposes for this pad. Anything else on the same node
+# is not a gamepad button and must not reach the virtual device: a lower code
+# sorts first and shifts every index.
+GAMEPAD_BUTTONS = range(0x130, 0x13A)
+
+# Source axis -> target axis. Consumers resolve axes by name, so the pad has to
+# publish the names an Xbox pad uses: the right stick on ABS_RX/ABS_RY (the
+# driver publishes it as ABS_GAS/ABS_BRAKE) and the triggers on ABS_Z (left) and
+# ABS_RZ (right), which the driver already does.
 AXIS_MAP = {
-    ecodes.ABS_GAS: ecodes.ABS_RX,
-    ecodes.ABS_BRAKE: ecodes.ABS_RY,
+    ecodes.ABS_GAS: ecodes.ABS_RX,  # right stick X
+    ecodes.ABS_BRAKE: ecodes.ABS_RY,  # right stick Y
 }
 
 # Hats are not axes for SDL, but they must still be published by the device.
 HAT_CODES = range(ecodes.ABS_HAT0X, ecodes.ABS_HAT3Y + 1)
 
-# The virtual device must never advertise these: their names describe a
-# different physical position and consumers trust the name over the index.
-FORBIDDEN_TARGETS = frozenset(
-    {
-        ecodes.BTN_C,  # 0x132
-        ecodes.BTN_Z,  # 0x135
-        ecodes.BTN_TL2,  # 0x138
-        ecodes.BTN_TR2,  # 0x139
-    }
-)
-
-
 def target_for(code: int) -> int | None:
-    """Return the code the virtual device must emit, or None to drop it.
-
-    Keys that are not gamepad buttons (`hid-generic` also exposes KEY_BACK on
-    this node) must not reach the virtual device: a lower code sorts first and
-    shifts every SDL button index by one, which is what made the left shoulder
-    resolve to the right one.
-    """
-    return BUTTON_MAP.get(code)
+    """Return the code the virtual device must emit, or None to drop it."""
+    if code not in GAMEPAD_BUTTONS:
+        return None
+    return BUTTON_MAP.get(code, code)
 
 
 def axis_target(code: int) -> int:
@@ -106,11 +99,9 @@ def virtual_axis_codes(source_codes) -> list[int]:
 
 def virtual_key_codes(source_codes) -> list[int]:
     """Return the key codes the virtual device must advertise."""
-    codes = {BUTTON_MAP[code] for code in source_codes if code in BUTTON_MAP}
-    forbidden = codes & FORBIDDEN_TARGETS
-    if forbidden:
-        raise ValueError(f"virtual device would advertise {sorted(forbidden)}")
-    return sorted(codes)
+    if not any(code in GAMEPAD_BUTTONS for code in source_codes):
+        return []
+    return sorted(PAD_FRAME)
 
 
 def find_source(name: str = SOURCE_NAME) -> InputDevice | None:
@@ -196,7 +187,7 @@ def self_test() -> int:
     """Create a fake controller and verify the translation end to end."""
     source = UInput(
         {
-            ecodes.EV_KEY: sorted(BUTTON_MAP),
+            ecodes.EV_KEY: sorted(GAMEPAD_BUTTONS),
             ecodes.EV_ABS: [(ecodes.ABS_X, AbsInfo(0, -32768, 32767, 0, 0, 0))],
         },
         name="xbox-bt-remap-self-test",
@@ -217,7 +208,7 @@ def self_test() -> int:
     ).start()
     time.sleep(0.3)
     try:
-        for code in sorted(BUTTON_MAP):
+        for code in sorted(GAMEPAD_BUTTONS):
             source.write(ecodes.EV_KEY, code, 1)
             source.write(ecodes.EV_KEY, code, 0)
             source.syn()
@@ -239,7 +230,7 @@ def self_test() -> int:
         device.ungrab()
         device.close()
         source.close()
-    expected = [BUTTON_MAP[code] for code in sorted(BUTTON_MAP)]
+    expected = [target_for(code) for code in sorted(GAMEPAD_BUTTONS)]
     if seen != expected:
         print(f"FAIL: expected {expected}, got {seen}", file=sys.stderr)
         return 1
