@@ -15,18 +15,24 @@
     powerOnBoot = true;
   };
 
-  # Mando Xbox One S/Series por Bluetooth (045E:02FD): el descriptor HID que
-  # publica el firmware está truncado y `hid-generic` lo rechaza con -22
-  # ("unbalanced collection at end of report description"), sin crear ningún
-  # /dev/input/event. xpadneo recompone el descriptor desde v0.10.5; sin él
-  # SDL no ve el mando y Lichii no lo ofrece en «Input Device».
-  hardware.xpadneo.enable = true;
+  # Mando Xbox One S/Series por Bluetooth (045E:02FD): lo reclama `hid-generic`
+  # y sí publica /dev/input/event, pero numera los botones en el orden del
+  # descriptor, así que X, Y, LB, RB, View, Menu y los clics de stick llegan
+  # con códigos cuyo nombre Linux reserva para otra posición.
+  #
+  # xpadneo no es una opción en este equipo: el kernel firmado de CachyOS no
+  # trae árbol de módulos, así que el módulo no puede construirse, y
+  # `module.sig_enforce=1` (exigencia de EAC v2) rechazaría un módulo sin firmar
+  # de todos modos. El remapeo reproduce por software el contrato de códigos de
+  # botón que fijaron los commits 2f18305, f4ab0de y 1ef4609 de xpad. Ver
+  # pkgs/xbox-bt-remap.
+  services.xboxBtRemap.enable = true;
 
-  # `hid-microsoft` reporta los botones del mando por posición física (Y arriba
-  # como BTN_NORTH), mientras SDL espera los alias por letra (BTN_Y = BTN_WEST):
-  # X e Y llegan desplazados también en Eglantine. Al impedir que se cargue,
-  # xpadneo es el único driver disponible para 045E:02FD y entrega BTN_X/BTN_Y
-  # con el esquema que SDL y los emuladores esperan.
+  # `hid-microsoft` numera los botones con otra interpretación de posición y la
+  # tabla de remapeo está escrita para la numeración de `hid-generic`. Bloquearlo
+  # deja un único driver HID enlazado al mando; el servicio reexpone igualmente
+  # los códigos que entrega `hid-generic`, así que el bloqueo es lo que mantiene
+  # estable ese contrato de entrada.
   boot.blacklistedKernelModules = [ "hid_microsoft" ];
 
   # `/etc/modprobe.d` no existe todavía cuando el initrd puede cargar el
