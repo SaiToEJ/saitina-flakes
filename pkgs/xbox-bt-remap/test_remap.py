@@ -48,6 +48,34 @@ class ButtonMapTest(unittest.TestCase):
         self.assertIsNone(remap.target_for(0x2C0))
 
 
+class AxisMapTest(unittest.TestCase):
+    def test_right_stick_returns_to_the_xpad_axes(self):
+        # hid-generic exposes the right stick as ABS_GAS/ABS_BRAKE instead of
+        # ABS_RX/ABS_RY, so the triggers end up sharing indices with the stick.
+        self.assertEqual(remap.axis_target(ecodes.ABS_GAS), ecodes.ABS_RX)
+        self.assertEqual(remap.axis_target(ecodes.ABS_BRAKE), ecodes.ABS_RY)
+
+    def test_left_stick_and_triggers_are_untouched(self):
+        for code in (ecodes.ABS_X, ecodes.ABS_Y, ecodes.ABS_Z, ecodes.ABS_RZ):
+            self.assertEqual(remap.axis_target(code), code)
+
+    def test_virtual_axes_sorted_like_xpad(self):
+        source = [
+            ecodes.ABS_X,
+            ecodes.ABS_Y,
+            ecodes.ABS_Z,
+            ecodes.ABS_RZ,
+            ecodes.ABS_GAS,
+            ecodes.ABS_BRAKE,
+            ecodes.ABS_HAT0X,
+            ecodes.ABS_HAT0Y,
+        ]
+        codes = remap.virtual_axis_codes(source)
+        self.assertEqual(
+            codes, [ecodes.ABS_X, ecodes.ABS_Y, ecodes.ABS_Z, ecodes.ABS_RX, ecodes.ABS_RY, ecodes.ABS_RZ]
+        )
+
+
 class VirtualCapabilitiesTest(unittest.TestCase):
     def test_virtual_device_advertises_the_xpad_set(self):
         codes = remap.virtual_key_codes(HID_GENERIC_KEYS)

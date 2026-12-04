@@ -60,6 +60,17 @@ BUTTON_MAP = {
     0x13E: ecodes.BTN_TRIGGER_HAPPY4,
 }
 
+# Source axis -> target axis. `hid-generic` publishes the right stick as
+# ABS_GAS/ABS_BRAKE and never advertises ABS_RX/ABS_RY, so SDL ends up using
+# the trigger axes for the right stick (Eden showed "Right Stick: Axis 2/3").
+AXIS_MAP = {
+    ecodes.ABS_GAS: ecodes.ABS_RX,
+    ecodes.ABS_BRAKE: ecodes.ABS_RY,
+}
+
+# Hats are not axes for SDL, but they must still be published by the device.
+HAT_CODES = range(ecodes.ABS_HAT0X, ecodes.ABS_HAT3Y + 1)
+
 # The virtual device must never advertise these: their names describe a
 # different physical position and consumers trust the name over the index.
 FORBIDDEN_TARGETS = frozenset(
@@ -81,6 +92,16 @@ def target_for(code: int) -> int | None:
     resolve to the right one.
     """
     return BUTTON_MAP.get(code)
+
+
+def axis_target(code: int) -> int:
+    """Return the axis the virtual device must emit for a source axis code."""
+    return AXIS_MAP.get(code, code)
+
+
+def virtual_axis_codes(source_codes) -> list[int]:
+    """Return the non-hat axes the virtual device must advertise."""
+    return sorted({axis_target(code) for code in source_codes if code not in HAT_CODES})
 
 
 def virtual_key_codes(source_codes) -> list[int]:
@@ -118,7 +139,9 @@ def build_virtual(device: InputDevice) -> UInput:
     caps = device.capabilities(absinfo=True)
     events = {ecodes.EV_KEY: virtual_key_codes(caps[ecodes.EV_KEY])}
     if ecodes.EV_ABS in caps:
-        events[ecodes.EV_ABS] = caps[ecodes.EV_ABS]
+        events[ecodes.EV_ABS] = [
+            (axis_target(code), info) for code, info in caps[ecodes.EV_ABS]
+        ]
     return UInput(
         events,
         name=VIRTUAL_NAME,
@@ -139,7 +162,7 @@ def forward(device: InputDevice, virtual: UInput) -> None:
             if target is not None:
                 virtual.write(ecodes.EV_KEY, target, event.value)
         elif event.type == ecodes.EV_ABS:
-            virtual.write(ecodes.EV_ABS, event.code, event.value)
+            virtual.write(ecodes.EV_ABS, axis_target(event.code), event.value)
 
 
 def serve(device: InputDevice) -> None:
