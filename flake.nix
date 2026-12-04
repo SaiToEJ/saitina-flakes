@@ -149,6 +149,12 @@
           # declara el argumento del modulo y, dentro de `with pkgs;`, gana
           # sobre pkgs.opencode de 26.05.
           opencode = nixpkgs-unstable.legacyPackages.${system}.opencode;
+          # Tailscale desde el canal unstable: 26.05 sigue en 1.98 y el canal
+          # movil ya trae 1.104. Es un binario Go estatico (CGO_ENABLED=0), asi
+          # que actualizarlo no arrastra el resto del sistema ni obliga a mover
+          # nixpkgs. El nombre del argumento gana sobre pkgs.tailscale dentro
+          # del modulo que lo consume.
+          tailscale = nixpkgs-unstable.legacyPackages.${system}.tailscale;
           helium-browser = helium-browser.packages.${system}.default;
           vscode-insiders = vscode-insiders;
           antigravity-cli = antigravity-nix.packages.${system}.google-antigravity-cli;
