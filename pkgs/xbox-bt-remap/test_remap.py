@@ -69,17 +69,14 @@ class ButtonLayoutTest(unittest.TestCase):
 
 
 class AxisMapTest(unittest.TestCase):
-    def test_right_stick_uses_the_names_an_xbox_pad_uses(self):
-        # The driver publishes the right stick as ABS_GAS/ABS_BRAKE; consumers
-        # look it up as ABS_RX/ABS_RY.
-        self.assertEqual(remap.axis_target(ecodes.ABS_GAS), ecodes.ABS_RX)
-        self.assertEqual(remap.axis_target(ecodes.ABS_BRAKE), ecodes.ABS_RY)
+    def test_right_stick_lands_on_axis_index_2_and_3(self):
+        self.assertEqual(remap.axis_target(ecodes.ABS_GAS), ecodes.ABS_Z)
+        self.assertEqual(remap.axis_target(ecodes.ABS_BRAKE), ecodes.ABS_RX)
 
-    def test_triggers_keep_their_names(self):
-        # LT is ABS_Z and RT is ABS_RZ on the raw node, which is what consumers
-        # expect, so they must not be moved.
-        self.assertEqual(remap.axis_target(ecodes.ABS_Z), ecodes.ABS_Z)
-        self.assertEqual(remap.axis_target(ecodes.ABS_RZ), ecodes.ABS_RZ)
+    def test_triggers_land_on_axis_index_4_and_5(self):
+        # Right trigger on index 4, left trigger on index 5.
+        self.assertEqual(remap.axis_target(ecodes.ABS_RZ), ecodes.ABS_RY)
+        self.assertEqual(remap.axis_target(ecodes.ABS_Z), ecodes.ABS_RZ)
 
     def test_sticks_of_the_left_side_are_untouched(self):
         for code in (ecodes.ABS_X, ecodes.ABS_Y):

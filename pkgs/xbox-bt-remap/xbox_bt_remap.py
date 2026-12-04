@@ -68,13 +68,16 @@ PAD_FRAME = [*range(0x130, 0x13F), ecodes.BTN_TRIGGER_HAPPY1]
 # sorts first and shifts every index.
 GAMEPAD_BUTTONS = range(0x130, 0x13A)
 
-# Source axis -> target axis. Consumers resolve axes by name, so the pad has to
-# publish the names an Xbox pad uses: the right stick on ABS_RX/ABS_RY (the
-# driver publishes it as ABS_GAS/ABS_BRAKE) and the triggers on ABS_Z (left) and
-# ABS_RZ (right), which the driver already does.
+# Source axis -> target axis. The consumers do not read axes by name: they use
+# the axis index, and the mapping they ship expects index 2/3 for the right
+# stick and 4/5 for the triggers (right, then left). The driver publishes the
+# right stick as ABS_GAS/ABS_BRAKE and the triggers as ABS_Z (left) and ABS_RZ
+# (right), so the codes are reassigned to land on those indices.
 AXIS_MAP = {
-    ecodes.ABS_GAS: ecodes.ABS_RX,  # right stick X
-    ecodes.ABS_BRAKE: ecodes.ABS_RY,  # right stick Y
+    ecodes.ABS_GAS: ecodes.ABS_Z,  # right stick X -> index 2
+    ecodes.ABS_BRAKE: ecodes.ABS_RX,  # right stick Y -> index 3
+    ecodes.ABS_RZ: ecodes.ABS_RY,  # right trigger -> index 4
+    ecodes.ABS_Z: ecodes.ABS_RZ,  # left trigger -> index 5
 }
 
 # Hats are not axes for SDL, but they must still be published by the device.
