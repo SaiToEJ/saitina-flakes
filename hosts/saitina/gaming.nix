@@ -27,6 +27,12 @@ in
 {
   programs.steam.enable = true;
 
+  # Citron Nextendo NO se instala en saitina: su AppImage comparte árbol con
+  # Lichii (`~/.local/share/lichii` y `~/.config/lichii`) y le reescribe
+  # `profiles.dat`, dejando las partidas huérfanas. El paquete vive en
+  # `pkgs/citron-nextendo` y se usa con `nix run .#citron-nextendo` solo en una
+  # máquina sin Lichii. Ver AGENTS.md (sección Citron Nextendo).
+
   # Epic Games Launcher corre en Flatpak; EAC v2 corre en el host, no dentro
   # del sandbox (de ahí el servicio `easyanticheat_eos`, ver ./eac.nix). Los
   # runtimes GL/GL32 de NVIDIA se derivan de la versión del driver para que
