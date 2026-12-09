@@ -104,6 +104,13 @@ let
       sbverify --cert "${signingKey}/share/cachyos-eac/cachyos-eac-ca.crt" "$out/bzImage"
 
       depmod -b "$out" "${modDirVersion}"
+
+      # NixOS 26.11 exige modules.cer en el árbol del kernel: el drv
+      # `<kernel>-modules` lo copia a system.modulesTree. En un kernel
+      # compilado por nixpkgs es la concatenación de los certs por módulo;
+      # aquí los módulos prefirmados de CachyOS comparten esta única CA,
+      # así que su cert en DER es el contenido.
+      openssl x509 -in "${signingKey}/share/cachyos-eac/cachyos-eac-ca.crt" -outform DER -out "$out/lib/modules/${modDirVersion}/modules.cer"
     '';
 
     passthru = {
