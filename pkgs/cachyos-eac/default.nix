@@ -101,6 +101,14 @@ let
 
     passthru = {
       inherit modDirVersion;
+      # NixOS 26.11 lee `config.boot.kernelPackages.kernel.buildDTBs` como default
+      # de `hardware.deviceTree.enable`; el paquete binario de CachyOS no lo
+      # declara y en x86_64 nunca aplica (solo hay DTB en ARM). Sin esto la
+      # evaluación del host falla con `attribute 'buildDTBs' missing`.
+      buildDTBs = false;
+      # NixOS lee `kernel.target` para `system.boot.loader.kernelFile`, y de ahí
+      # sale la ruta que el bootloader escribe: $out/<target>.
+      target = "bzImage";
       version = kernelVersion;
       kernelOlder = lib.versionOlder kernelVersion;
       kernelAtLeast = lib.versionAtLeast kernelVersion;
