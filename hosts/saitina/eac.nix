@@ -58,7 +58,9 @@ in
     enable = true;
     # Solo se conserva la generación actual: el único kernel del sistema es el
     # firmado de CachyOS (no queda ninguna entrada del kernel de nixpkgs).
-    configurationLimit = 1;
+    # Durante el salto de release (26.05 → 26.11) sube a 2 para conservar una
+    # generación de rescate; vuelve a 1 tras verificar el arranque nuevo.
+    configurationLimit = 2;
     # Impide editar la línea de comandos del kernel en el menú de arranque.
     editor = false;
     extraInstallCommands = ''
