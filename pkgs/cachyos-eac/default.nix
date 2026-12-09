@@ -38,7 +38,13 @@ let
   fetchCachyPkg =
     spec:
     fetchurl {
-      url = "${mirror}/${spec.file}";
+      # El CDN principal (cdn77) retira las versiones viejas del repo y
+      # responde 404 para paquetes ya reemplazados; mirror.cachyos.org
+      # conserva el archivo. Mismos bytes: el hash de sources.json manda.
+      urls = [
+        "${mirror}/${spec.file}"
+        "https://mirror.cachyos.org/repo/x86_64/cachyos/${spec.file}"
+      ];
       inherit (spec) hash;
     };
 
