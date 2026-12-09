@@ -87,7 +87,7 @@ let
     pname = "linux-cachyos-eac";
     version = kernelVersion;
     src = fetchCachyPkg packages.kernel;
-    nativeBuildInputs = [ gnutar zstd kmod sbsigntool ];
+    nativeBuildInputs = [ gnutar zstd kmod sbsigntool openssl ];
     dontUnpack = true;
     dontFixup = true;
 
