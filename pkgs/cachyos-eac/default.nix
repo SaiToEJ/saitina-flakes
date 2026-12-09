@@ -111,6 +111,11 @@ let
       # aquí los módulos prefirmados de CachyOS comparten esta única CA,
       # así que su cert en DER es el contenido.
       openssl x509 -in "${signingKey}/share/cachyos-eac/cachyos-eac-ca.crt" -outform DER -out "$out/lib/modules/${modDirVersion}/modules.cer"
+
+      # El mismo drv concatena los sidecars .cer de cada módulo listed en
+      # modules.order para regenerar modules.cer; sin ellos falla con
+      # "No such file or directory" por cada módulo. Misma CA para todos.
+      (cd "$out/lib/modules/${modDirVersion}" && sed 's/$/.cer/' modules.order | while read -r modcer; do cp modules.cer "$modcer"; done)
     '';
 
     passthru = {
@@ -158,7 +163,7 @@ let
     pname = "linux-cachyos-eac-nvidia-580xx";
     version = "${nvidiaVersion}-${kernelVersion}";
     src = fetchCachyPkg packages.nvidia580xx;
-    nativeBuildInputs = [ gnutar zstd ];
+    nativeBuildInputs = [ gnutar zstd openssl ];
     dontUnpack = true;
     dontFixup = true;
 
@@ -167,6 +172,14 @@ let
       tar --zstd -xf "$src" -C "$TMPDIR" usr/lib/modules/${modDirVersion}/extramodules
       cp -a "$TMPDIR/usr/lib/modules/${modDirVersion}/extramodules" \
         "$out/lib/modules/${modDirVersion}/extramodules"
+
+      # Sidecars .cer por módulo, igual que en el kernel: el drv
+      # `<kernel>-modules` los busca junto a cada .ko (extramodules/*).
+      cer="$TMPDIR/nvidia.cer"
+      openssl x509 -in "${signingKey}/share/cachyos-eac/cachyos-eac-ca.crt" -outform DER -out "$cer"
+      for mod in "$out/lib/modules/${modDirVersion}/extramodules"/*.ko*; do
+        cp "$cer" "''${mod%.zst}.cer"
+      done
     '';
   };
 
