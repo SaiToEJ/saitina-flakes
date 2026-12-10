@@ -156,11 +156,25 @@
   # A2DP a calidad de teléfono. La entrada sigue siendo el PD100X (decisión
   # del dueño) y se puede elegir a mano si algún día hace falta.
   # `only_from_unavailable` está sin implementar en PipeWire.
+  #
+  # El sink del PD100X (`...analog-stereo`) también va bloqueado: es el jack
+  # de salida del micrófono USB y su prioridad (600) debe perder contra los
+  # audífonos (1010) y el monitor HDMI (696) también al reconectar el micro.
+  # `module-switch-on-connect` ignora esa prioridad: ante cualquier sink nuevo
+  # no bloqueado escribe el default configurado sin mirar `priority.session`,
+  # y WirePlumber suma 30000 al nodo configurado como predeterminado, así que
+  # al volver a enchufar el PD100X su jack (600) le ganaba a audífonos y
+  # monitor aunque el fix de prioridades estuviera bien. Bloquear solo su
+  # salida deja intacta su entrada: la fuente sigue llegando por
+  # switch-on-connect y, si algún día dejara de llegar, por su
+  # `priority.session` (2600) en el rescan de WirePlumber. Ojo: un default
+  # configurado ya grabado no se limpia con el rebuild; se borra una vez con
+  # `wpctl clear-default 0`.
   services.pipewire.extraConfig.pipewire-pulse."30-switch-on-connect" = {
     "pulse.cmd" = [
       {
         cmd = "load-module";
-        args = "module-switch-on-connect blocklist=hdmi|bluez_input";
+        args = "module-switch-on-connect blocklist=hdmi|bluez_input|PD100X.*analog-stereo";
         flags = [ ];
       }
     ];
