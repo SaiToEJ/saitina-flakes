@@ -13,7 +13,6 @@
     ./gaming.nix
     ./games-disk.nix
     ./gpu-fan.nix
-    ./sunshine.nix
   ];
 
   networking.hostName = "saitina";
