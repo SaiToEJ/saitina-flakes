@@ -174,7 +174,7 @@
     "pulse.cmd" = [
       {
         cmd = "load-module";
-        args = "module-switch-on-connect blocklist=hdmi|bluez_input|PD100X.*analog-stereo";
+        args = "module-switch-on-connect blocklist=hdmi|bluez_input|PD100X.*analog-stereo|UltraSemi.*";
         flags = [ ];
       }
     ];
@@ -229,6 +229,34 @@
           # Sin rtkit a propósito: con rtkit, el limite RTTimeUSecMax
           # (200 ms) del kernel mata a WirePlumber al conectar los HAYLOU.
           "api.alsa.headroom" = 1024;
+        };
+      }
+      # La capturadora USB2 Video (345f:2131, `UltraSemi_USB2_Video_20413356`)
+      # queda SIEMPRE en la prioridad mas baja de audio, en entrada y salida:
+      # publica 2109 y al conectarse no debe pisar ni el microfono (2600) ni
+      # desplazar a la webcam (2100) como fallback. Su audio solo se usa si el
+      # usuario lo elige a mano en el mezclador. Complementa el blocklist de
+      # switch-on-connect de arriba (UltraSemi.*).
+      {
+        matches = [
+          {
+            "node.name" =
+              "alsa_input.usb-UltraSemi_USB2_Video_20413356-02.analog-stereo";
+          }
+        ];
+        actions.update-props = {
+          "priority.session" = 100;
+        };
+      }
+      {
+        matches = [
+          {
+            "node.name" =
+              "alsa_output.usb-UltraSemi_USB2_Video_20413356-02.analog-stereo";
+          }
+        ];
+        actions.update-props = {
+          "priority.session" = 100;
         };
       }
     ];
