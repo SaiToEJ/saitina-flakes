@@ -137,6 +137,14 @@
     pulse.enable = true;
   };
 
+  # Captura de audio por aplicacion en OBS (plugin PipeWire): enlaza el
+  # stream de una app concreta (Equibop/Discord) sin rerutear nada: Discord
+  # se sigue oyendo por el sink normal y OBS recibe su audio en una fuente
+  # propia. Requiere reiniciar OBS tras el rebuild para cargar el plugin.
+  programs.obs-studio.plugins = with pkgs.obs-studio-plugins; [
+    obs-pipewire-audio-capture
+  ];
+
   # Cambio automático de salida al conectar los audífonos Bluetooth: cuando
   # aparece un sink nuevo (HAYLOU S30, por ejemplo) pasa a ser el default y
   # los streams en curso se mueven con él. PipeWire trae el módulo
@@ -174,7 +182,7 @@
     "pulse.cmd" = [
       {
         cmd = "load-module";
-        args = "module-switch-on-connect blocklist=hdmi|bluez_input|PD100X.*analog-stereo";
+        args = "module-switch-on-connect blocklist=hdmi|bluez_input|PD100X.*analog-stereo|UltraSemi.*";
         flags = [ ];
       }
     ];
@@ -223,6 +231,40 @@
         ];
         actions.update-props = {
           "priority.session" = 2600;
+          # Microcortes del PD100X bajo carga: el headroom por defecto (128)
+          # no absorbe tirones de scheduling. 1024 muestras (~21 ms) de
+          # margen ALSA solo en este nodo: no toca Bluetooth ni el grafo.
+          # Sin rtkit a propósito: con rtkit, el limite RTTimeUSecMax
+          # (200 ms) del kernel mata a WirePlumber al conectar los HAYLOU.
+          "api.alsa.headroom" = 1024;
+        };
+      }
+      # La capturadora USB2 Video (345f:2131, `UltraSemi_USB2_Video_20413356`)
+      # queda SIEMPRE en la prioridad mas baja de audio, en entrada y salida:
+      # publica 2109 y al conectarse no debe pisar ni el microfono (2600) ni
+      # desplazar a la webcam (2100) como fallback. Su audio solo se usa si el
+      # usuario lo elige a mano en el mezclador. Complementa el blocklist de
+      # switch-on-connect de arriba (UltraSemi.*).
+      {
+        matches = [
+          {
+            "node.name" =
+              "alsa_input.usb-UltraSemi_USB2_Video_20413356-02.analog-stereo";
+          }
+        ];
+        actions.update-props = {
+          "priority.session" = 100;
+        };
+      }
+      {
+        matches = [
+          {
+            "node.name" =
+              "alsa_output.usb-UltraSemi_USB2_Video_20413356-02.analog-stereo";
+          }
+        ];
+        actions.update-props = {
+          "priority.session" = 100;
         };
       }
     ];
