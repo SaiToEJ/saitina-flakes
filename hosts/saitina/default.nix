@@ -223,6 +223,12 @@
         ];
         actions.update-props = {
           "priority.session" = 2600;
+          # Microcortes del PD100X bajo carga: el headroom por defecto (128)
+          # no absorbe tirones de scheduling. 1024 muestras (~21 ms) de
+          # margen ALSA solo en este nodo: no toca Bluetooth ni el grafo.
+          # Sin rtkit a propósito: con rtkit, el limite RTTimeUSecMax
+          # (200 ms) del kernel mata a WirePlumber al conectar los HAYLOU.
+          "api.alsa.headroom" = 1024;
         };
       }
     ];
