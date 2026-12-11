@@ -137,6 +137,14 @@
     pulse.enable = true;
   };
 
+  # Captura de audio por aplicacion en OBS (plugin PipeWire): enlaza el
+  # stream de una app concreta (Equibop/Discord) sin rerutear nada: Discord
+  # se sigue oyendo por el sink normal y OBS recibe su audio en una fuente
+  # propia. Requiere reiniciar OBS tras el rebuild para cargar el plugin.
+  programs.obs-studio.plugins = with pkgs.obs-studio-plugins; [
+    obs-pipewire-audio-capture
+  ];
+
   # Cambio automático de salida al conectar los audífonos Bluetooth: cuando
   # aparece un sink nuevo (HAYLOU S30, por ejemplo) pasa a ser el default y
   # los streams en curso se mueven con él. PipeWire trae el módulo
