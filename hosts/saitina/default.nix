@@ -60,6 +60,14 @@
   # es fuzzel y no ofrece el selector gráfico de fuentes.
   xdg.portal.config.niri."org.freedesktop.impl.portal.ScreenCast" = "gnome";
 
+  # FileChooser por el portal gtk, no por gnome: el portal GNOME delega el
+  # selector de archivos en Nautilus y ese servicio se cae ("Delegated
+  # FileChooser call failed: Remote peer disconnected" en el journal),
+  # así que Chromium recibía la petición como cancelada sin mostrar ningún
+  # diálogo (Helium no descargaba nada de itch.io). El backend gtk dibuja
+  # el selector GTK normal y no depende de Nautilus.
+  xdg.portal.config.niri."org.freedesktop.impl.portal.FileChooser" = "gtk";
+
   # El portal GNOME dibuja su diálogo con GTK4 y en la GTX 1070 bajo niri el
   # renderer Vulkan no logra presentar (vkAcquireNextImageKHR: OUT_OF_DATE_KHR):
   # el selector no llega a verse y la petición termina cancelada. Con OpenGL se
