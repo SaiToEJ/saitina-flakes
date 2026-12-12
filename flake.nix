@@ -212,6 +212,10 @@
         # Esquema de botones de xpad para el mando Xbox por Bluetooth
         # (045E:02FD), que `hid-generic` numera mal. Ver modules/programs/xbox-bt-remap.
         xbox-bt-remap = pkgs.callPackage ./pkgs/xbox-bt-remap { };
+        # Enciende el switch de audio HDMI de la capturadora UltraSemi
+        # (345f:2131) en cada enumeración USB vía udev, o entrega silencio
+        # digital. Ver hosts/saitina/capture-audio.nix y pkgs/usb3-capture-audio.
+        usb3-capture-audio = pkgs.callPackage ./pkgs/usb3-capture-audio { };
         # Perfil del mando de Lichii/Eden: el emulador reescribe sus bindings al
         # cerrar, así que un servicio de usuario reaplica el perfil cuando el
         # archivo cambia. Ver modules/programs/lichii-pad-profile.
@@ -277,6 +281,39 @@
           # alcance del dlopen de GPUI. Sin eso el binario compila y luego
           # aborta con NoWaylandLib, cosa que ni el build ni la eval detectan.
           omafiles = self.packages.${system}.omafiles.tests.smoke;
+          usb3-capture-audio = self.packages.${system}.usb3-capture-audio.tests.focused;
+          # Las reglas de prioridad de la capturadora casan por regex contra
+          # el nombre del nodo, que cambia entre USB2_Video y USB3_Video
+          # según el bus. Este check prueba las cuatro combinaciones contra
+          # los patrones declarados en el host (sin %-: en PCRE es literal).
+          usb3-capture-rules =
+            let
+              rules = self.nixosConfigurations.saitina.config.services.pipewire.wireplumber.extraConfig."51-audio-default-targets"."monitor.alsa.rules";
+              patterns = lib.concatMapStringsSep "\n"
+                (r: lib.concatMapStringsSep "\n" (m: lib.removePrefix "~" (m.node.name or ""))
+                  (lib.filter (m: lib.hasPrefix "~" (m.node.name or "")) r.matches))
+                rules;
+            in
+            pkgs.runCommand "usb3-capture-rules-check" {
+              nativeBuildInputs = [ pkgs.gnugrep pkgs.coreutils ];
+            } ''
+              cat > patterns.txt <<EOF
+              ${patterns}
+              EOF
+              for name in \
+                alsa_input.usb-UltraSemi_USB2_Video_20413356-02.analog-stereo \
+                alsa_input.usb-UltraSemi_USB3_Video_20413356-02.analog-stereo \
+                alsa_output.usb-UltraSemi_USB2_Video_20413356-02.analog-stereo \
+                alsa_output.usb-UltraSemi_USB3_Video_20413356-02.analog-stereo
+              do
+                ok=0
+                while IFS= read -r p; do
+                  if printf '%s' "$name" | grep -Pq -- "$p"; then ok=1; break; fi
+                done < patterns.txt
+                if [ "$ok" -ne 1 ]; then echo "sin regla para: $name" >&2; exit 1; fi
+              done
+              touch "$out"
+            '';
         };
     };
 }

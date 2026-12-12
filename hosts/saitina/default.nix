@@ -10,6 +10,7 @@
     ./eac.nix
     ./epic-fortnite.nix
     ./audio.nix
+    ./capture-audio.nix
     ./gaming.nix
     ./games-disk.nix
     ./gpu-fan.nix
@@ -247,17 +248,19 @@
           "api.alsa.headroom" = 1024;
         };
       }
-      # La capturadora USB2 Video (345f:2131, `UltraSemi_USB2_Video_20413356`)
+      # La capturadora USB Video (345f:2131, `UltraSemi_USB[23]_Video_20413356`)
       # queda SIEMPRE en la prioridad mas baja de audio, en entrada y salida:
       # publica 2109 y al conectarse no debe pisar ni el microfono (2600) ni
       # desplazar a la webcam (2100) como fallback. Su audio solo se usa si el
       # usuario lo elige a mano en el mezclador. Complementa el blocklist de
-      # switch-on-connect de arriba (UltraSemi.*).
+      # switch-on-connect de arriba (UltraSemi.*). El nombre del nodo cambia
+      # según el bus al que se conecte (USB2_Video en USB 2.0, USB3_Video en
+      # SuperSpeed), así que se casa por regex y no por el nombre exacto.
       {
         matches = [
           {
             "node.name" =
-              "alsa_input.usb-UltraSemi_USB2_Video_20413356-02.analog-stereo";
+              "~alsa_input.usb-UltraSemi_.*_Video_.*-02.analog-stereo";
           }
         ];
         actions.update-props = {
@@ -268,7 +271,7 @@
         matches = [
           {
             "node.name" =
-              "alsa_output.usb-UltraSemi_USB2_Video_20413356-02.analog-stereo";
+              "~alsa_output.usb-UltraSemi_.*_Video_.*-02.analog-stereo";
           }
         ];
         actions.update-props = {

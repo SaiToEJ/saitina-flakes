@@ -26,7 +26,7 @@
       {
         matches = [
           {
-            "device.name" = "~alsa_card.usb%-MAONO_AU%-AM200.*";
+            "device.name" = "~alsa_card.usb-MAONO_AU-AM200.*";
           }
         ];
         actions.update-props = {
