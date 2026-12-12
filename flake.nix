@@ -7,16 +7,6 @@
     # del sistema y volveria a la 1.x.
     nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixos-unstable";
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
-    # Citron Nextendo: input declarado pero SIN usar. Su paquete y su módulo
-    # apuntan a fetchurl fijos muertos (icono y reglas udev: 404 en el rev
-    # anclado, 403 de Cloudflare en el último), así que el emulador se instala
-    # desde `pkgs/citron-nextendo` (launcher mutable que baja el AppImage y
-    # aporta esos dos archivos). Se conserva el input para poder volver a él
-    # cuando su empaquetador republique los archivos: decisión aparte.
-    citron-nextendo = {
-      url = "github:loonbac/citron-nextendo-nix";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
     # PORT: terminal con GPUI y sistema de plugins. Canal movil: la rama publicada
     # en GitHub, para que `nix flake update` (y por tanto `rebuild update`) la
     # avance. Para probar cambios locales sin commitear se sobrescribe el input
@@ -53,7 +43,7 @@
     };
   };
 
-  outputs = { self, nixpkgs, citron-nextendo, port, loon-launch, code-insiders-flake, antigravity-nix, helium-browser, nixpkgs-unstable }:
+  outputs = { self, nixpkgs, port, loon-launch, code-insiders-flake, antigravity-nix, helium-browser, nixpkgs-unstable }:
     let
       system = "x86_64-linux";
       lib = nixpkgs.lib;
@@ -127,11 +117,6 @@
             postFixup = "true";
           });
 
-      # Aliases de compatibilidad del input externo: se mantienen exportados
-      # (evalúan sin descargar nada) aunque el host use nuestro launcher.
-      citronNextendoOverlay = citron-nextendo.overlays.default;
-      citronNextendoModule = citron-nextendo.nixosModules.default;
-
       veadotubeMiniPackage = pkgsUnfree.callPackage ./pkgs/veadotube-mini { };
       veadotubeMiniOverlay = final: _prev: {
         veadotube-mini = final.callPackage ./pkgs/veadotube-mini { };
@@ -156,7 +141,6 @@
           opencode = nixpkgs-unstable.legacyPackages.${system}.opencode;
           helium-browser = helium-browser.packages.${system}.default;
           vscode-insiders = vscode-insiders;
-          inherit citron-nextendo;
           antigravity-cli = antigravity-nix.packages.${system}.google-antigravity-cli;
           # PORT llega como paquete ya resuelto: el modulo no debe conocer
           # inputs del flake ni llamar a getFlake, que exigiria --impure.
@@ -236,9 +220,6 @@
         filmcraft = pkgs.callPackage ./pkgs/filmcraft { };
         # Emulador de Switch y Switch 2: launcher mutable (AppImage en el home).
         lichii = pkgs.callPackage ./pkgs/lichii { };
-        # Ryujinx con los servidores de Nextendo: tarball portable mutable,
-        # descargado al home por el lanzador (nunca versionado en el repo).
-        nextendo = pkgs.callPackage ./pkgs/nextendo { };
         gentle-ai = gentleAiLauncher;
         gentle-ai-runtime-update = gentleAiRuntimeUpdater;
         engram = engramLauncher;
@@ -251,11 +232,6 @@
         pi-gpt-fast-mode-shared = gptFastModeShared;
         gentle-ai-bootstrap = gentleAiBootstrap;
         gentle-stack-update = gentleStackUpdate;
-        # Fork de Citron Neo con juego online mediante Nextendo Network: launcher
-        # mutable propio (AppImage en el home), ver pkgs/citron-nextendo.
-        citron-nextendo = pkgs.callPackage ./pkgs/citron-nextendo { };
-        # Mismo launcher: instala el AppImage `x86_64_v3` (Zen 3 / AVX2).
-        citron-nextendo-v3 = pkgs.callPackage ./pkgs/citron-nextendo { };
         veadotube-mini = veadotubeMiniPackage;
         obs-pwvideo = obsPwvideoPackage;
         cline = pkgs.callPackage ./pkgs/cline-launcher { };
@@ -270,18 +246,15 @@
       };
 
       overlays = {
-        citron-nextendo = citronNextendoOverlay;
         veadotube-mini = veadotubeMiniOverlay;
         obs-pwvideo = obsPwvideoOverlay;
         default = lib.composeManyExtensions [
-          citronNextendoOverlay
           veadotubeMiniOverlay
           obsPwvideoOverlay
         ];
       };
 
       nixosModules = {
-        citron-nextendo = citronNextendoModule;
         veadotube-mini = veadotubeMiniModule;
         obs-pwvideo = obsPwvideoModule;
       };

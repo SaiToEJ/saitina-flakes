@@ -21,26 +21,6 @@
         "type": "github"
       }
     },
-    "citron-nextendo": {
-      "inputs": {
-        "nixpkgs": [
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1792003143,
-        "narHash": "sha256-LHHQViZcqxYCmL5lKgp6m8NJ7dCI9UhOjS8NBIkcoc8=",
-        "owner": "loonbac",
-        "repo": "citron-nextendo-nix",
-        "rev": "d8b0355cf3f98051bd2283faa62ae8ae7e7fc349",
-        "type": "github"
-      },
-      "original": {
-        "owner": "loonbac",
-        "repo": "citron-nextendo-nix",
-        "type": "github"
-      }
-    },
     "code-insiders-flake": {
       "inputs": {
         "nixpkgs": [
@@ -192,7 +172,6 @@
     "root": {
       "inputs": {
         "antigravity-nix": "antigravity-nix",
-        "citron-nextendo": "citron-nextendo",
         "code-insiders-flake": "code-insiders-flake",
         "helium-browser": "helium-browser",
         "loon-launch": "loon-launch",

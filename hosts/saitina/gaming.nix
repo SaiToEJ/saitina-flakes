@@ -24,28 +24,11 @@ let
   # Se expone solo el árbol de GE (ver epic-fortnite.nix), en solo lectura.
   runtimeSandboxFs = lib.concatMapStringsSep ";" (p: "${p}:ro") config.epicFortnite.sandboxStorePaths;
 
-  # Citron Nextendo (fork de Citron Neo con la red de Nextendo). Se declara una
-  # sola vez y se usa tres veces: paquete, reglas udev de mandos y FUSE (la
-  # imagen es DwarFS y su runtime la monta con FUSE).
-  #
-  # Arranca con un HOME propio (`~/.local/share/citron-nextendo/home`): el build
-  # comparte código con Lichii (familia Eden) y con el HOME real le reescribe
-  # `~/.local/share/lichii` y `~/.config/lichii`, lo que le destruyó los
-  # perfiles a Lichii el 2026-12-06. Ver pkgs/citron-nextendo/default.nix y
-  # AGENTS.md.
-  citronNextendo = pkgs.callPackage ../../pkgs/citron-nextendo { };
 in
 {
   programs.steam.enable = true;
 
-  # Citron Nextendo convive con Lichii porque corre con un HOME privado (ver el
-  # `let` y pkgs/citron-nextendo): no ve `~/.local/share/lichii` ni
-  # `~/.config/lichii`. Las reglas udev
-  # (`lib/udev/rules.d/72-citron-input.rules`) dan `uaccess` a hidraw/uinput de
-  # los mandos y FUSE hace falta porque el runtime monta la imagen DwarFS.
   programs.fuse.enable = true;
-
-  services.udev.packages = [ citronNextendo ];
 
   # Epic Games Launcher corre en Flatpak; EAC v2 corre en el host, no dentro
   # del sandbox (de ahí el servicio `easyanticheat_eos`, ver ./eac.nix). Los
@@ -77,7 +60,6 @@ in
   };
 
   environment.systemPackages = [
-    citronNextendo
     (pkgs.callPackage ../../pkgs/twintaillauncher { })
   ];
 }
