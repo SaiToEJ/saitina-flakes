@@ -137,7 +137,10 @@ try:
         with open(log, "a", encoding="utf-8") as handle:
             handle.write(data.decode("utf-8", "replace").strip() + "\n")
         try:
-            conn.sendall(b'{"data":false}\n')
+            # Si existe <log>.paused, la instancia figura pausada por el IPC
+            # directo (sin marcador): es el estado previo que S7 ejercita.
+            paused = os.path.exists(log + ".paused")
+            conn.sendall(b'{"data":true}\n' if paused else b'{"data":false}\n')
         except OSError:
             pass
         conn.close()
@@ -183,6 +186,51 @@ rm -f "$pause_dir"/*
 "$script" pause opaque-window pid:999998 >/dev/null 2>&1
 run_with_ipc "$script" reconcile
 check_contains "S6 reconcile con poda sí reanuda" '"pause",false' "$(cat "$ipc_log")"
+
+# ---------------------------------------------------------------------------
+# S7: una pausa puesta directo en el IPC (sin marcador) no es un `manual` del
+# usuario. Al preservarla, `pause_for` le inventaba el origen `cli`, y como los
+# cli nunca se retiran solos, el fondo quedaba congelado para siempre aunque el
+# watcher pidiera animar: su `resume` solo retiraba su propio motivo y dejaba
+# el manual. La pausa preservada lleva origen propio y es subordinada al actor
+# que la preservó: cuando ese actor reanuda, se retira con él.
+# ---------------------------------------------------------------------------
+rm -f "$pause_dir"/*
+: > "$ipc_log.paused"
+run_with_ipc "$script" pause opaque-window "pid:$$"
+check "S7 la pausa sin marcador se conserva con origen preserved-ipc" "preserved-ipc" \
+  "$(sed -n 's/^origin=//p' "$pause_dir/manual")"
+
+run_with_ipc "$script" resume opaque-window
+check "S7 resume del actor retira también la preservada" "" "$("$script" reasons)"
+check_contains "S7 al retirarla se reanuda el IPC" '"pause",false' "$(cat "$ipc_log")"
+
+# Con otro actor vivo, la preservada sigue: solo cae con el último resume.
+run_with_ipc "$script" pause opaque-window "pid:$$"
+run_with_ipc "$script" pause power-profile "pid:$$"
+"$script" resume opaque-window >/dev/null 2>&1
+check "S7 con otro actor vivo la preservada no se retira" "manual power-profile" \
+  "$("$script" reasons | cut -f1 | sort | tr '\n' ' ' | sed 's/ $//')"
+"$script" resume power-profile >/dev/null 2>&1
+check "S7 al salir el último actor la preservada cae con él" "" "$("$script" reasons)"
+
+# Si el actor que preservó ya no existe, reconcile la descarta con él.
+rm -f "$pause_dir"/*
+run_with_ipc "$script" pause opaque-window pid:999998
+run_with_ipc "$script" reconcile
+check "S7 reconcile descarta actor muerto y su preservada" "" "$("$script" reasons)"
+check_contains "S7 reconcile reanuda al descartar ambas" '"pause",false' "$(cat "$ipc_log")"
+rm -f "$ipc_log.paused"
+
+# Un `manual` cli explícito sí es del usuario: el resume ajeno no lo toca.
+rm -f "$pause_dir"/*
+"$script" pause manual >/dev/null 2>&1
+"$script" pause opaque-window "pid:$$" >/dev/null 2>&1
+"$script" resume opaque-window >/dev/null 2>&1
+check "S7 el manual cli explícito sobrevive al resume ajeno" "manual" \
+  "$("$script" reasons | cut -f1)"
+check "S7 su origen sigue siendo cli" "cli" \
+  "$(sed -n 's/^origin=//p' "$pause_dir/manual")"
 
 # ---------------------------------------------------------------------------
 # Regresión: la semántica de resume no cambia.

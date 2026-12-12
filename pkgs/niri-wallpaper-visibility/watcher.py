@@ -174,7 +174,8 @@ def warn_if_still_paused(desired_freeze: bool) -> None:
     else:
         detail = (
             "sin ningún motivo registrado: es una pausa directa sobre el IPC de "
-            "mpv, y el próximo `pause` la conservará como motivo 'manual'"
+            "mpv, y el próximo `pause` la conservará como 'manual' subordinado "
+            "(origen preserved-ipc), que se retira cuando reanude ese actor"
         )
     print(
         "niri-wallpaper-visibility: el fondo animado sigue pausado "

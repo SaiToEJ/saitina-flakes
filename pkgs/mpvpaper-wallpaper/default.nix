@@ -206,6 +206,10 @@ let
       origin="$(marker_field "$marker" origin)"
       case "$origin" in
         pid:*) pid_alive "$origin" && continue ;;
+        # preserved-ipc: pausa hallada ya aplicada en el IPC, sin dueño
+        # conocido. Es subordinada al actor que la preservó, así que sin ese
+        # actor es huérfana igual que un pid muerto.
+        preserved-ipc) ;;
         *) continue ;;
       esac
       reason="''${marker##*/}"
@@ -223,7 +227,9 @@ let
   # Deja la reproducción acorde a los motivos que sobreviven. Nunca reanuda
   # por su cuenta: solo cuando esta llamada retiró el último motivo, porque esa
   # pausa la puso un actor que ya no existe. Una pausa hecha directamente en el
-  # socket IPC de mpv, sin marcador, es estado válido del usuario y se respeta.
+  # socket IPC de mpv, sin marcador, no se toca aquí (todavía no fue preservada
+  # por ningún actor); la preservada con origen preserved-ipc sí se descarta
+  # como huérfana, porque no tiene dueño vivo que la sostenga.
   reconcile() {
     PRUNED=0
     prune_orphans
@@ -244,9 +250,13 @@ let
 
     # Si otro componente pausó directamente una instancia iniciada con una
     # versión anterior del script, preservar esa pausa como manual antes de
-    # adquirir nuestro motivo propio.
+    # adquirir nuestro motivo propio. El origen es preserved-ipc, no cli:
+    # esta pausa no la pidió un usuario por la CLI, fue encontrada aplicada,
+    # así que queda subordinada a nuestro motivo (resume_for la retira con
+    # él y prune_orphans la descarta sin actor). Marcarla cli la volvía
+    # inmortal: ningún resume ajeno la retiraba y el fondo quedaba congelado.
     if [ "$reason" != manual ] && ! has_pause_reasons && query_paused; then
-      write_marker manual cli
+      write_marker manual preserved-ipc
     fi
 
     write_marker "$reason" "$owner"
@@ -262,6 +272,21 @@ let
     # pausa. Así un watcher recién iniciado no deshace una pausa ajena.
     [ -f "$marker" ] || return 0
     rm -f "$marker"
+
+    # La pausa preservada es subordinada al actor que la preservó: si este
+    # resume deja solo marcadores preserved-ipc, se retiran con él y se
+    # reanuda abajo. Un manual cli explícito no se toca: es del usuario y
+    # sobrevive a resumes ajenos hasta un `resume` sin motivo.
+    if has_pause_reasons; then
+      local remaining preserved_only=1
+      for remaining in "$PAUSE_DIR"/*; do
+        [ -f "$remaining" ] || continue
+        [ "$(marker_field "$remaining" origin)" = "preserved-ipc" ] || preserved_only=0
+      done
+      if [ "$preserved_only" = 1 ]; then
+        rm -f "$PAUSE_DIR"/*
+      fi
+    fi
     if ! has_pause_reasons; then
       send_ipc '{"command":["set_property","pause",false]}' >/dev/null
     fi
