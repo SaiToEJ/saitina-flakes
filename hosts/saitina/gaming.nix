@@ -1,5 +1,6 @@
-# Capacidad de juegos de saitina: Steam de nixpkgs, TwintailLauncher y el
-# ecosistema Flatpak que necesita Fortnite (Epic Games Launcher + runtimes GL).
+# Capacidad de juegos de saitina: Steam de nixpkgs, TwintailLauncher, el
+# emulador de N64 RMG (Rosalie's Mupen GUI) y el ecosistema Flatpak que
+# necesita Fortnite (Epic Games Launcher + runtimes GL).
 { config, lib, pkgs, ... }:
 
 let
@@ -61,5 +62,6 @@ in
 
   environment.systemPackages = [
     (pkgs.callPackage ../../pkgs/twintaillauncher { })
+    pkgs.rmg
   ];
 }
