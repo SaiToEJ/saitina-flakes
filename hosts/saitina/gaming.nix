@@ -61,13 +61,6 @@ in
 
   environment.systemPackages = [
     (pkgs.callPackage ../../pkgs/twintaillauncher { })
-    # Ryujinx (fork Ryubing que publica ryujinx.app): launcher mutable
-    # estilo Lichii. La 1.3.3 de nixpkgs (pkgs.ryubing) no implementa los
-    # comandos Prepo 10106/10107 y BOTW 1.9.0 crashea con
-    # NotImplementedException; la 1.4.0 del sitio sí. Comparte
-    # ~/.config/Ryujinx: config, keys, firmware y guardados se conservan.
-    # Se actualiza con `ryujinx --update`, nunca en un rebuild.
-    (pkgs.callPackage ../../pkgs/ryujinx { })
     # Eden (eden-emu/eden, canal estable de nixpkgs): convive con Ryujinx y
     # Lichii; se instala solo para comparar el desync de audio, no los reemplaza.
     pkgs.eden

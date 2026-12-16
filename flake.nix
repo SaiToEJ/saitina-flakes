@@ -224,8 +224,6 @@
         filmcraft = pkgs.callPackage ./pkgs/filmcraft { };
         # Emulador de Switch y Switch 2: launcher mutable (AppImage en el home).
         lichii = pkgs.callPackage ./pkgs/lichii { };
-        # Emulador de Switch: launcher mutable (AppImage desde ryujinx.app; la 1.4.0 trae el arreglo Prepo 10106/10107 que a la 1.3.3 de nixpkgs le falta).
-        ryujinx = pkgs.callPackage ./pkgs/ryujinx { };
         gentle-ai = gentleAiLauncher;
         gentle-ai-runtime-update = gentleAiRuntimeUpdater;
         engram = engramLauncher;
