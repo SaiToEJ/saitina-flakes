@@ -68,5 +68,8 @@ in
     # ~/.config/Ryujinx: config, keys, firmware y guardados se conservan.
     # Se actualiza con `ryujinx --update`, nunca en un rebuild.
     (pkgs.callPackage ../../pkgs/ryujinx { })
+    # Eden (eden-emu/eden, canal estable de nixpkgs): convive con Ryujinx y
+    # Lichii; se instala solo para comparar el desync de audio, no los reemplaza.
+    pkgs.eden
   ];
 }
