@@ -1,5 +1,6 @@
 # Capacidad de juegos de saitina: Steam de nixpkgs, TwintailLauncher y el
-# ecosistema Flatpak que necesita Fortnite (Epic Games Launcher + runtimes GL).
+# ecosistema Flatpak que necesita Fortnite (Epic Games Launcher + runtimes GL)
+# y PrismLauncher (launcher de Minecraft).
 { config, lib, pkgs, ... }:
 
 let
@@ -13,6 +14,7 @@ let
   # actualiza las apps; eso queda a petición del usuario.
   flatpakApps = [
     "com.epicgames.launcher"
+    "org.prismlauncher.PrismLauncher"
   ]
   ++ lib.optionals config.hardware.nvidia.enabled [
     "runtime/org.freedesktop.Platform.GL.nvidia-${nvidiaFlatpakVer}/x86_64/1.4"
