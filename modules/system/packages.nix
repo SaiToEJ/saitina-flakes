@@ -201,6 +201,11 @@ in
     # AppImage vive en ~/.local/share/filmcraft-appimage y NUNCA se actualiza
     # en un rebuild; refrescarlo es `filmcraft --update`. Ver pkgs/filmcraft.
     (pkgs.callPackage ../../pkgs/filmcraft { })
+    # Ilustración vectorial en Rust (VectorCraft, alternativa open source a
+    # Adobe Illustrator). Launcher mutable: el AppImage vive en
+    # ~/.local/share/vectorcraft-appimage y NUNCA se actualiza en un rebuild;
+    # refrescarlo es `vectorcraft --update`. Ver pkgs/vectorcraft.
+    (pkgs.callPackage ../../pkgs/vectorcraft { })
     # Open Video Downloader (antes youtube-dl-gui): GUI para descargar vídeo,
     # audio y subtítulos con yt-dlp. Mismo esquema de launcher mutable: el
     # AppImage vive en ~/.local/share/open-video-downloader-appimage y no se

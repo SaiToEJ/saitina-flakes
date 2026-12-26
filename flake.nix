@@ -222,6 +222,9 @@
         lichii-pad-profile = pkgs.callPackage ./pkgs/lichii-pad-profile { };
         # Editor de vídeo no lineal en Rust: mismo esquema de launcher mutable.
         filmcraft = pkgs.callPackage ./pkgs/filmcraft { };
+        # Ilustración vectorial en Rust (alternativa open source a Illustrator):
+        # mismo esquema de launcher mutable que filmcraft.
+        vectorcraft = pkgs.callPackage ./pkgs/vectorcraft { };
         # Emulador de Switch y Switch 2: launcher mutable (AppImage en el home).
         lichii = pkgs.callPackage ./pkgs/lichii { };
         gentle-ai = gentleAiLauncher;
